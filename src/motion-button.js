@@ -681,13 +681,19 @@ export class MotionButton extends HTMLElement {
     const pressed = this.selected ? this.#resolveSelectedPressed(resting) : this.#resolveDefaultPressed(resting);
     const state = this.#visuallyPressed ? pressed : resting;
     const axes = pressFeedback ? pressed : resting;
+    const grouped = this.hasAttribute('data-choice');
+    const pressedFont = (this.selected ? this.#selectedPressedState : this.#defaultPressedState).fontAxes;
+    // Choice rows reserve room for variable-width labels. An action's pinned
+    // hit box has no extra room for wider type during its press.
+    const labelAxes = pressFeedback && !grouped
+      ? { ...resting.fontAxes, ...pressedFont }
+      : axes.fontAxes;
     const spec = this.#currentSpec();
     // Corners belong to the semantic state, including when selection changes
     // during a press. Set the new radius directly, outside the spring system.
     this.#radiusPercent = Math.min(100, Math.max(0, resting.cornerRadius));
     this.#renderRadius();
     this.#button.toggleAttribute('data-still', reduceMotion);
-    const grouped = this.hasAttribute('data-choice');
     this.#paintedTone = null;
     if (grouped) {
       const off = this.selected ? this.#resolveDefault() : resting;
@@ -711,7 +717,7 @@ export class MotionButton extends HTMLElement {
     this.#button.style.setProperty('--motion-symbol-duration', `${spec.symbol.duration}ms`);
     this.#button.style.setProperty('--motion-symbol-easing', spec.symbol.easing);
     const visualStyle = getComputedStyle(this).getPropertyValue('--motion-visual-style').trim();
-    const roundness = visualStyle === 'simple' ? 0 : visualStyle === 'balanced' ? 60 : axes.fontAxes.round;
+    const roundness = visualStyle === 'simple' ? 0 : visualStyle === 'balanced' ? 60 : labelAxes.round;
     this.#button.style.setProperty('--motion-font-round', String(roundness));
     this.#button.style.setProperty('--motion-symbol-fill', String(axes.symbolAxes.fill));
 
@@ -759,8 +765,8 @@ export class MotionButton extends HTMLElement {
       choiceTone: tone,
       flow: flowTarget,
       outlineWidth: state.outlineWidth,
-      fontWeight: axes.fontAxes.weight,
-      fontWidth: axes.fontAxes.width,
+      fontWeight: labelAxes.weight,
+      fontWidth: labelAxes.width,
       symbolWeight: axes.symbolAxes.weight,
       symbolGrad: axes.symbolAxes.grad,
       symbolOpsz: axes.symbolAxes.opsz,
