@@ -1,4 +1,56 @@
 import { MOTION_LEVEL_CHANGE_EVENT } from './motion-button.js';
+import { MotionValue, motionLevel } from './motion-value.js';
+
+const revealSprings = {
+  low: { dampingRatio: 1, stiffness: 950 },
+  medium: { dampingRatio: .78, stiffness: 550 },
+  high: { dampingRatio: .70, stiffness: 430 },
+};
+
+function smooth(progress) {
+  const t = Math.max(0, Math.min(1, progress));
+  return t * t * (3 - 2 * t);
+}
+
+// Android blends two stretched circles, then removes both the stretch and the blend.
+function splitOutline(diameter, distance, phase) {
+  const radius = diameter / 2;
+  const width = diameter + distance;
+  const stretch = distance * (1 - smooth((phase - .25) / .5)) / 2;
+  const blend = radius * .9 * smooth(phase / .2) * (1 - smooth((phase - .5) / .42));
+  const signedDistance = (x, y) => {
+    const first = Math.hypot(x - Math.max(radius, Math.min(x, radius + stretch)), y) - radius;
+    const second = Math.hypot(x - Math.max(radius + distance - stretch, Math.min(x, radius + distance)), y) - radius;
+    const overlap = Math.max(0, blend - Math.abs(first - second));
+    return Math.min(first, second) - (blend ? overlap * overlap / (4 * blend) : 0);
+  };
+
+  const contours = [];
+  let segment = [];
+  const steps = Math.ceil(width * 2);
+  for (let i = 0; i <= steps; i++) {
+    const x = i * width / steps;
+    if (signedDistance(x, 0) > 0) {
+      if (segment.length) contours.push(segment);
+      segment = [];
+      continue;
+    }
+    let lower = 0, upper = radius;
+    for (let iteration = 0; iteration < 8; iteration++) {
+      const middle = (lower + upper) / 2;
+      if (signedDistance(x, middle) <= 0) lower = middle;
+      else upper = middle;
+    }
+    segment.push([x, lower]);
+  }
+  if (segment.length) contours.push(segment);
+  const point = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  return contours.map(edge => {
+    const top = edge.map(([x, y]) => point(x, radius - y));
+    const bottom = edge.reverse().map(([x, y]) => point(x, radius + y));
+    return 'M' + top.join('L') + 'L' + bottom.join('L') + 'Z';
+  }).join('');
+}
 
 const styles = `
   :host {
@@ -8,29 +60,23 @@ const styles = `
   }
 
   :host([data-motion-level="none"]) {
-    --motion-split-corner-duration: 0ms;
-    --motion-split-corner-easing: linear;
+    --motion-split-width-duration: 0ms;
+    --motion-split-width-easing: linear;
   }
 
   :host([data-motion-level="low"]) {
-    --motion-split-corner-duration: 220ms;
-    --motion-split-corner-easing: cubic-bezier(.34, 1.25, .64, 1);
-    --motion-split-pressed-inner-radius: calc(var(--motion-split-full-radius) * 0.7);
-    --motion-split-pressed-outer-radius: calc(var(--motion-split-full-radius) * 0.85);
+    --motion-split-width-duration: 220ms;
+    --motion-split-width-easing: cubic-bezier(.34, 1.25, .64, 1);
   }
 
   :host([data-motion-level="medium"]) {
-    --motion-split-corner-duration: 260ms;
-    --motion-split-corner-easing: cubic-bezier(.34, 1.4, .64, 1);
-    --motion-split-pressed-inner-radius: calc(var(--motion-split-full-radius) * 0.85);
-    --motion-split-pressed-outer-radius: var(--motion-split-full-radius);
+    --motion-split-width-duration: 260ms;
+    --motion-split-width-easing: cubic-bezier(.34, 1.4, .64, 1);
   }
 
   :host([data-motion-level="high"]) {
-    --motion-split-corner-duration: 320ms;
-    --motion-split-corner-easing: cubic-bezier(.34, 1.6, .64, 1);
-    --motion-split-pressed-inner-radius: var(--motion-split-full-radius);
-    --motion-split-pressed-outer-radius: var(--motion-split-full-radius);
+    --motion-split-width-duration: 320ms;
+    --motion-split-width-easing: cubic-bezier(.34, 1.6, .64, 1);
   }
 
   .split {
@@ -41,7 +87,41 @@ const styles = `
     max-width: 100%;
   }
 
-  .split[data-ratio] {
+  .collapsed, .bridge { display: none; }
+  :host([collapsible]) {
+    --split-diameter: max(48px, var(--motion-split-height, 56px));
+    --split-spacing: var(--motion-split-gap, 8px);
+  }
+  :host([collapsible]) .split {
+    position: relative;
+    display: block;
+    width: var(--split-live-width, var(--split-diameter));
+    height: var(--split-diameter);
+  }
+  :host([collapsible]) motion-button {
+    position: absolute;
+    inset-block: 0;
+    --motion-button-width: var(--split-diameter);
+    --motion-button-min-width: 0px;
+    --motion-button-height: var(--split-diameter);
+    --motion-button-padding: 0;
+    --motion-button-icon-size: var(--motion-split-icon-size, 24px);
+  }
+  :host([collapsible]) motion-button::part(button) { border-radius: 50%; }
+  :host([collapsible]) .primary { inset-inline-start: 0; }
+  :host([collapsible]) .secondary, :host([collapsible]) .collapsed { inset-inline-end: 0; }
+  :host([collapsible]) .collapsed { display: block; }
+  :host([collapsible]) .split[data-bridged] motion-button::part(surface) { visibility: hidden; }
+  :host([collapsible]) .bridge {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--motion-split-background, var(--mat-sys-secondary-container, #e8def8));
+  }
+  :host(:not([collapsible])) .split[data-ratio] {
     width: var(--motion-split-width, 160px);
   }
 
@@ -61,17 +141,11 @@ const styles = `
       background-color var(--motion-color-duration, 120ms) var(--motion-color-easing, cubic-bezier(.4, 0, .2, 1)),
       color var(--motion-color-duration, 120ms) var(--motion-color-easing, cubic-bezier(.4, 0, .2, 1)),
       border-color var(--motion-color-duration, 120ms) var(--motion-color-easing, cubic-bezier(.4, 0, .2, 1)),
-      width var(--motion-split-corner-duration, 260ms) var(--motion-split-corner-easing, cubic-bezier(.2, 1.35, .35, 1)),
-      border-start-start-radius var(--motion-split-corner-duration, 260ms) var(--motion-split-corner-easing, cubic-bezier(.2, 1.35, .35, 1)),
-      border-start-end-radius var(--motion-split-corner-duration, 260ms) var(--motion-split-corner-easing, cubic-bezier(.2, 1.35, .35, 1)),
-      border-end-start-radius var(--motion-split-corner-duration, 260ms) var(--motion-split-corner-easing, cubic-bezier(.2, 1.35, .35, 1)),
-      border-end-end-radius var(--motion-split-corner-duration, 260ms) var(--motion-split-corner-easing, cubic-bezier(.2, 1.35, .35, 1));
+      width var(--motion-split-width-duration, 260ms) var(--motion-split-width-easing, cubic-bezier(.2, 1.35, .35, 1));
   }
 
-  motion-button[data-pressed],
-  motion-button[pressed] {
-    --motion-split-current-inner-radius: var(--motion-split-pressed-inner-radius, var(--motion-split-full-radius));
-    --motion-split-current-outer-radius: var(--motion-split-pressed-outer-radius, var(--motion-split-full-radius));
+  @media (prefers-reduced-motion: reduce) {
+    motion-button::part(button) { transition: none; }
   }
 
   .primary {
@@ -120,22 +194,18 @@ const styles = `
     --motion-split-current-inner-radius: var(--motion-split-selected-inner-radius, var(--motion-split-full-radius));
   }
 
-  :host([selected]) motion-button[data-pressed],
-  :host([selected]) motion-button[pressed] {
-    --motion-split-current-inner-radius: var(--motion-split-selected-pressed-inner-radius, calc(var(--motion-split-full-radius) / 2));
-  }
 `;
 
 // Each half resolves its own color variables first, falling back to the
 // shared split-wide ones, so the two buttons can be themed independently.
 const primaryDefaultState = {
-  backgroundColor: 'var(--motion-split-primary-background, var(--motion-split-background, #d0bcff))',
-  contentColor: 'var(--motion-split-primary-color, var(--motion-split-color, #21005d))',
+  backgroundColor: 'var(--motion-split-primary-background, var(--motion-split-background, var(--mat-sys-secondary-container, #e8def8)))',
+  contentColor: 'var(--motion-split-primary-color, var(--motion-split-color, var(--mat-sys-on-secondary-container, #1d192b)))',
 };
 
 const secondaryDefaultState = {
-  backgroundColor: 'var(--motion-split-secondary-background, var(--motion-split-background, #d0bcff))',
-  contentColor: 'var(--motion-split-secondary-color, var(--motion-split-color, #21005d))',
+  backgroundColor: 'var(--motion-split-secondary-background, var(--motion-split-background, var(--mat-sys-secondary-container, #e8def8)))',
+  contentColor: 'var(--motion-split-secondary-color, var(--motion-split-color, var(--mat-sys-on-secondary-container, #1d192b)))',
 };
 
 const primarySelectedState = {
@@ -157,14 +227,17 @@ export class MotionSplitButton extends HTMLElement {
     'selected', 'disabled', 'motion-level', 'haptics-enabled', 'icon-trailing',
     'width', 'height', 'font-size', 'icon-size', 'gap', 'content-gap',
     'primary-width', 'secondary-width', 'primary-padding', 'secondary-padding',
-    'primary-ratio', 'secondary-ratio',
+    'primary-ratio', 'secondary-ratio', 'collapsible', 'expanded', 'collapsed-icon', 'collapsed-aria-label',
   ];
 
   #split;
   #primary;
   #secondary;
-  #downTimes = new Map();
-  #tapTimers = new Map();
+  #collapsed;
+  #bridge;
+  #reveal;
+  #resize;
+  #focusNext = false;
   #measureKey = null;
   #fontsListener = null;
   #levelListener = null;
@@ -175,6 +248,8 @@ export class MotionSplitButton extends HTMLElement {
     root.innerHTML = `
       <style>${styles}</style>
       <div class="split" role="group">
+        <svg class="bridge" aria-hidden="true"><path/></svg>
+        <motion-button class="collapsed"></motion-button>
         <motion-button class="primary"></motion-button>
         <motion-button class="secondary"></motion-button>
       </div>
@@ -182,77 +257,63 @@ export class MotionSplitButton extends HTMLElement {
     this.#split = root.querySelector('.split');
     this.#primary = root.querySelector('.primary');
     this.#secondary = root.querySelector('.secondary');
+    this.#collapsed = root.querySelector('.collapsed');
+    this.#bridge = root.querySelector('.bridge');
+    this.#collapsed.addEventListener('click', event => {
+      event.stopPropagation();
+      this.#focusNext = true;
+      this.expanded = true;
+    });
 
-    for (const button of [this.#primary, this.#secondary]) {
-      button.addEventListener('pointerdown', () => this.#downTimes.set(button, performance.now()));
-    }
     this.#primary.addEventListener('click', event => {
       event.stopPropagation();
-      const wasSelected = this.selected;
       this.dispatchEvent(new CustomEvent('primary-action', {
         bubbles: true,
         composed: true,
         detail: { source: 'primary' },
       }));
-      this.#tapPulse(this.#primary, wasSelected);
     });
     this.#secondary.addEventListener('click', event => {
       event.stopPropagation();
-      const wasSelected = this.selected;
       this.dispatchEvent(new CustomEvent('secondary-action', {
         bubbles: true,
         composed: true,
         detail: { source: 'secondary' },
       }));
-      this.#tapPulse(this.#secondary, wasSelected);
     });
   }
 
   connectedCallback() {
+    this.#reveal = new MotionValue(this, Number(this.expanded), progress => this.#paintReveal(progress), revealSprings);
+    this.#resize = new ResizeObserver(() => this.#paintReveal(this.#reveal.value));
+    this.#resize.observe(this.#collapsed);
     this.#sync();
     this.#fontsListener = () => this.#updatePrimaryWidth(true);
     document.fonts?.addEventListener('loadingdone', this.#fontsListener);
     document.fonts?.ready.then(() => {
       if (this.isConnected) this.#updatePrimaryWidth(true);
     });
-    this.#levelListener = () => { if (!this.hasAttribute('motion-level')) this.#sync(); };
+    this.#levelListener = () => this.#sync();
     document.addEventListener(MOTION_LEVEL_CHANGE_EVENT, this.#levelListener);
   }
 
   disconnectedCallback() {
+    this.#resize?.disconnect();
+    this.#reveal?.dispose();
+    this.#reveal = null;
+    this.#focusNext = false;
     document.fonts?.removeEventListener('loadingdone', this.#fontsListener);
     document.removeEventListener(MOTION_LEVEL_CHANGE_EVENT, this.#levelListener);
-    for (const timer of this.#tapTimers.values()) clearTimeout(timer);
-    this.#tapTimers.clear();
   }
 
-  attributeChangedCallback() {
+  attributeChangedCallback(name, previous, value) {
+    if (name === 'expanded' && value === null && previous !== null && this.shadowRoot.activeElement) this.#focusNext = true;
     this.#sync();
-  }
-
-  #tapPulse(button, wasSelected) {
-    // Quick taps release before the press visuals engage; give the corners a
-    // brief dip through the (previous state's) pressed pose so taps bounce.
-    const downTime = this.#downTimes.get(button) ?? 0;
-    if (performance.now() - downTime > 175) return;
-    if (this.motionLevel === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const inner = wasSelected
-      ? 'var(--motion-split-selected-pressed-inner-radius, calc(var(--motion-split-full-radius) / 2))'
-      : 'var(--motion-split-pressed-inner-radius, var(--motion-split-full-radius))';
-    const outer = 'var(--motion-split-pressed-outer-radius, var(--motion-split-full-radius))';
-    button.style.setProperty('--motion-split-current-inner-radius', inner);
-    button.style.setProperty('--motion-split-current-outer-radius', outer);
-    clearTimeout(this.#tapTimers.get(button));
-    this.#tapTimers.set(button, setTimeout(() => {
-      button.style.removeProperty('--motion-split-current-inner-radius');
-      button.style.removeProperty('--motion-split-current-outer-radius');
-      this.#tapTimers.delete(button);
-    }, 160));
   }
 
   #updatePrimaryWidth(force = false) {
     if (!this.isConnected) return;
-    if (this.#split.hasAttribute('data-ratio') || this.#split.hasAttribute('data-width')
+    if (this.hasAttribute('collapsible') || this.#split.hasAttribute('data-ratio') || this.#split.hasAttribute('data-width')
       || this.hasAttribute('primary-width')) {
       this.#primary.style.removeProperty('--motion-button-width');
       this.#measureKey = null;
@@ -278,6 +339,8 @@ export class MotionSplitButton extends HTMLElement {
   set icon(value) { this.#setStringAttribute('icon', value); }
   get menuIcon() { return this.getAttribute('menu-icon') ?? 'expand_more'; }
   set menuIcon(value) { this.#setStringAttribute('menu-icon', value); }
+  get expanded() { return this.hasAttribute('expanded'); }
+  set expanded(value) { this.toggleAttribute('expanded', Boolean(value)); }
   get selected() { return this.hasAttribute('selected'); }
   set selected(value) { this.toggleAttribute('selected', Boolean(value)); }
   get disabled() { return this.hasAttribute('disabled'); }
@@ -320,11 +383,11 @@ export class MotionSplitButton extends HTMLElement {
     if (!this.#primary || !this.#secondary) return;
 
     const level = this.motionLevel;
-    // Reflect the resolved level so the corner-easing CSS (:host([data-motion-level]))
-    // works whether the level is explicit or inherited from --motion-level.
+    const collapsible = this.hasAttribute('collapsible');
+    // Width changes honor the resolved level, including inherited settings.
     this.dataset.motionLevel = level;
 
-    this.#primary.label = this.label;
+    this.#primary.label = collapsible && this.icon ? '' : this.label;
     this.#primary.icon = this.icon;
     this.#primary.toggleAttribute('icon-trailing', this.hasAttribute('icon-trailing'));
     this.#primary.selected = this.selected;
@@ -332,7 +395,8 @@ export class MotionSplitButton extends HTMLElement {
     this.#primary.motionLevel = level;
     this.#primary.defaultState = primaryDefaultState;
     this.#primary.selectedState = primarySelectedState;
-    this.#syncAttribute(this.#primary, 'height', 'height');
+    if (collapsible) this.#primary.removeAttribute('height');
+    else this.#syncAttribute(this.#primary, 'height', 'height');
     this.#syncAttribute(this.#primary, 'font-size', 'font-size');
     this.#syncAttribute(this.#primary, 'icon-size', 'icon-size');
     this.#syncAttribute(this.#primary, 'content-padding', 'primary-padding');
@@ -347,7 +411,8 @@ export class MotionSplitButton extends HTMLElement {
     this.#secondary.motionLevel = level;
     this.#secondary.defaultState = secondaryDefaultState;
     this.#secondary.selectedState = secondarySelectedState;
-    this.#syncAttribute(this.#secondary, 'height', 'height');
+    if (collapsible) this.#secondary.removeAttribute('height');
+    else this.#syncAttribute(this.#secondary, 'height', 'height');
     this.#syncAttribute(this.#secondary, 'font-size', 'font-size');
     this.#syncAttribute(this.#secondary, 'icon-size', 'icon-size');
     this.#syncAttribute(this.#secondary, 'content-padding', 'secondary-padding');
@@ -357,7 +422,7 @@ export class MotionSplitButton extends HTMLElement {
       this.getAttribute('menu-aria-label') || `More ${this.label || 'actions'}`,
     );
 
-    const hasRatio = this.hasAttribute('primary-ratio') || this.hasAttribute('secondary-ratio');
+    const hasRatio = !collapsible && (this.hasAttribute('primary-ratio') || this.hasAttribute('secondary-ratio'));
     this.#split.toggleAttribute('data-ratio', hasRatio);
     this.#split.toggleAttribute('data-width', this.hasAttribute('width'));
     this.#setSizeProperty(this, 'width', this.getAttribute('width'));
@@ -373,8 +438,13 @@ export class MotionSplitButton extends HTMLElement {
     } else {
       this.#primary.style.removeProperty('flex');
       this.#secondary.style.removeProperty('flex');
-      this.#syncAttribute(this.#primary, 'width', 'primary-width');
-      this.#syncAttribute(this.#secondary, 'width', 'secondary-width');
+      if (collapsible) {
+        this.#primary.removeAttribute('width');
+        this.#secondary.removeAttribute('width');
+      } else {
+        this.#syncAttribute(this.#primary, 'width', 'primary-width');
+        this.#syncAttribute(this.#secondary, 'width', 'secondary-width');
+      }
     }
 
     const hapticsEnabled = this.getAttribute('haptics-enabled');
@@ -386,7 +456,55 @@ export class MotionSplitButton extends HTMLElement {
       this.#secondary.setAttribute('haptics-enabled', hapticsEnabled);
     }
 
+    this.#collapsed.icon = this.getAttribute('collapsed-icon') || this.menuIcon;
+    this.#collapsed.setAttribute('aria-label', this.getAttribute('collapsed-aria-label') || 'Show actions');
+    this.#collapsed.motionLevel = level;
+    this.#collapsed.defaultState = secondaryDefaultState;
+    this.#collapsed.disabled = this.disabled;
+    this.#collapsed.shadowRoot.querySelector('button').setAttribute('aria-expanded', String(this.expanded));
+    if (this.#reveal) {
+      this.#reveal.to(Number(this.expanded));
+      this.#paintReveal(this.#reveal.value);
+    }
     this.#updatePrimaryWidth();
+  }
+
+  #paintReveal(progress) {
+    if (!this.hasAttribute('collapsible')) {
+      for (const action of [this.#primary, this.#secondary]) {
+        action.inert = false;
+        action.style.removeProperty('opacity');
+        action.style.removeProperty('filter');
+      }
+      this.#collapsed.inert = true;
+      return;
+    }
+    const diameter = this.#collapsed.offsetHeight;
+    if (!diameter) return;
+    const t = Math.max(0, Math.min(1, progress));
+    const gap = Number.parseFloat(getComputedStyle(this.#split).getPropertyValue('--split-spacing')) || 0;
+    const distance = (diameter + gap) * Math.max(0, progress);
+    const width = diameter + distance;
+    this.#split.style.setProperty('--split-live-width', `${width}px`);
+    const level = motionLevel(this);
+    const expressive = level === 'high' || level === 'medium';
+    const visible = smooth((t - .2) / .55);
+    const active = this.expanded && t >= .84;
+    for (const action of [this.#primary, this.#secondary]) {
+      action.inert = !active;
+      action.style.opacity = String(visible);
+      action.style.filter = expressive && visible < 1 ? `blur(${8 * (1 - visible)}px)` : '';
+    }
+    this.#collapsed.inert = this.expanded || t >= .16;
+    this.#collapsed.style.opacity = String(1 - smooth(t / .65));
+    this.#bridge.setAttribute('viewBox', `0 0 ${width} ${diameter}`);
+    const bridged = !this.disabled && expressive && t > 0 && t < .92;
+    this.#split.toggleAttribute('data-bridged', bridged);
+    this.#bridge.querySelector('path').setAttribute('d', bridged ? splitOutline(diameter, distance, t) : '');
+    if (this.#focusNext && (active || !this.expanded && t < .16)) {
+      this.#focusNext = false;
+      (active ? this.#primary : this.#collapsed).shadowRoot.querySelector('button').focus({ preventScroll: true });
+    }
   }
 
   #setStringAttribute(name, value) {

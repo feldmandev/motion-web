@@ -5,6 +5,8 @@ export class MotionSplitButton extends HTMLElement {
   icon: string;
   menuIcon: string;
   selected: boolean;
+  /** Reveals two actions when the collapsible attribute is present. */
+  expanded: boolean;
   disabled: boolean;
   motionLevel: MotionLevel;
   width: string | number;

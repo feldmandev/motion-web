@@ -11,6 +11,7 @@ export interface TweenMotionSpec {
 }
 
 export interface MotionSpec {
+  /** Spatial spring for the painted face and outline. */
   corner: SpringMotionSpec;
   font: SpringMotionSpec;
   color: TweenMotionSpec;
@@ -33,12 +34,17 @@ export interface MotionSymbolAxes {
 export interface MotionButtonState {
   backgroundColor?: string;
   contentColor?: string;
+  /** Resting/selected geometry as a percentage of the short edge. Ignored in pressed overrides. */
   cornerRadius?: number;
   fontAxes?: Partial<MotionFontAxes>;
   symbolAxes?: Partial<MotionSymbolAxes>;
   haptic?: MotionHaptic;
   outlineWidth?: number;
   outlineColor?: string;
+}
+
+export class MotionButtonGroup extends HTMLElement {
+  selection: 'single' | 'multiple';
 }
 
 export class MotionButton extends HTMLElement {
@@ -64,8 +70,19 @@ export const MOTION_LEVEL_CHANGE_EVENT: 'motion-level-change';
  */
 export function setDefaultMotionLevel(level: MotionLevel, target?: HTMLElement): void;
 
+/**
+ * Sea Glass intensity, 0 (flat tone) to 1 (full finish). Everyday controls stay `quiet`; the one
+ * main action may carry `hero`. A button's `glass` attribute overrides the derived level with
+ * `quiet`, `hero` or a number.
+ */
+export const MOTION_GLASS: { readonly quiet: number; readonly bar: number; readonly hero: number };
+
+/** Quiet unless `emphasized` (a filled primary, tertiary or error role), rising with height from 48 to 72px. */
+export function motionGlassIntensity(height: number, emphasized: boolean): number;
+
 declare global {
   interface HTMLElementTagNameMap {
     'motion-button': MotionButton;
+    'motion-button-group': MotionButtonGroup;
   }
 }

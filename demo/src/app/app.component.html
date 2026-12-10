@@ -27,7 +27,7 @@
       <h1 id="about-title">About Motion Library</h1>
       <p>
         Motion Library is a set of expressive Material 3 controls built around motion:
-        spring-animated corner radii, variable font axes that flex with every press, and
+        soft light moving inside the button, variable font axes that flex with every press, and
         icons whose weight, grade, fill, and optical size respond to interaction.
         It ships in two implementations that share the same design and state model —
         a Jetpack Compose library for Android and framework-independent Web Components for the web.
@@ -39,7 +39,7 @@
         four resolved states (default, pressed, selected, selected&nbsp;+&nbsp;pressed), configurable
         motion levels (none, low, medium, high), ripples, and haptics.
         <code>motion-split-button</code> composes two Motion buttons into Material&nbsp;3 split-button
-        geometry with shared corner morphing, per-half colors, RTL support, and animated width changes.
+        geometry with stable corners, per-half colors, RTL support, and animated width changes.
       </p>
 
       <h2>Feldman Font</h2>
@@ -88,18 +88,14 @@
 <main>
   <section class="hero" aria-labelledby="page-title">
     <h1 id="page-title">Motion buttons</h1>
-    <p>Expressive Material 3 buttons with animated shape, type, and icon states. Framework-independent Web Components.</p>
+    <p>Expressive Material 3 buttons with animated light, type, and icon states. Framework-independent Web Components.</p>
 
-    <mat-button-toggle-group
-      aria-label="Motion level"
-      [value]="motionLevel()"
-      (change)="setMotion($event)"
-    >
-      <mat-button-toggle value="none">None</mat-button-toggle>
-      <mat-button-toggle value="low">Low</mat-button-toggle>
-      <mat-button-toggle value="medium">Medium</mat-button-toggle>
-      <mat-button-toggle value="high">High</mat-button-toggle>
-    </mat-button-toggle-group>
+    <motion-button-group selection="single" aria-label="Motion level" (change)="setMotion($event)">
+      <motion-button value="none" label="None" [selected]="motionLevel() === 'none'"></motion-button>
+      <motion-button value="low" label="Low" [selected]="motionLevel() === 'low'"></motion-button>
+      <motion-button value="medium" label="Medium" [selected]="motionLevel() === 'medium'"></motion-button>
+      <motion-button value="high" label="High" [selected]="motionLevel() === 'high'"></motion-button>
+    </motion-button-group>
 
     <div class="hero-code">
       <code-block [tabs]="snippets['motionLevel']"></code-block>
@@ -208,7 +204,7 @@
   <section class="component-section" aria-labelledby="split-title">
     <div class="section-head">
       <h2 id="split-title">Split button</h2>
-      <p>Two Motion buttons with shared shape morphing — independent colors, RTL layout, and trailing icons included.</p>
+      <p>Two Motion buttons with independent press feedback — independent colors, RTL layout, and trailing icons included.</p>
     </div>
 
     <div class="variant-grid">

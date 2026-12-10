@@ -1,5 +1,4 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
-import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { setDefaultMotionLevel } from '../../../src/motion-button.js';
 import { CodeBlockComponent, CodeTab } from './code-block.component';
@@ -10,7 +9,6 @@ type MotionLevel = 'none' | 'low' | 'medium' | 'high';
   selector: 'app-root',
   standalone: true,
   imports: [
-    MatButtonToggleModule,
     MatToolbarModule,
     CodeBlockComponent,
   ],
@@ -61,12 +59,12 @@ setDefaultMotionLevel('high'); // none | low | medium | high
       {
         lang: 'HTML',
         code: `<!-- A picker that drives the whole page default -->
-<div role="radiogroup" aria-label="Motion level">
-  <button onclick="setDefaultMotionLevel('none')">None</button>
-  <button onclick="setDefaultMotionLevel('low')">Low</button>
-  <button onclick="setDefaultMotionLevel('medium')">Medium</button>
-  <button onclick="setDefaultMotionLevel('high')">High</button>
-</div>`,
+<motion-button-group id="levels" selection="single" aria-label="Motion level">
+  <motion-button label="None" value="none"></motion-button>
+  <motion-button label="Low" value="low"></motion-button>
+  <motion-button label="Medium" value="medium" selected></motion-button>
+  <motion-button label="High" value="high"></motion-button>
+</motion-button-group>`,
       },
     ],
     labelIcon: [
@@ -293,8 +291,9 @@ document.body.append(split);`,
     setDefaultMotionLevel(this.motionLevel());
   }
 
-  setMotion(change: MatButtonToggleChange): void {
-    const level = change.value as MotionLevel;
+  setMotion(event: Event): void {
+    const group = event.currentTarget as HTMLElement;
+    const level = group.querySelector('[selected]')?.getAttribute('value') as MotionLevel;
     this.motionLevel.set(level);
     setDefaultMotionLevel(level);
   }

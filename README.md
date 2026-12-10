@@ -1,6 +1,6 @@
 # motion-web
 
-Framework-independent expressive motion controls built as native Web Components and ported from the Android Motion button.
+Framework-independent expressive motion controls built as native Web Components from the Motion Android design.
 
 [Live Angular Material demo](https://ofercraft.github.io/motion-web/)
 
@@ -19,7 +19,7 @@ import 'motion-web/motion-split-button';
 <motion-button icon="play_arrow" aria-label="Play" motion-level="medium" width="76" height="52"></motion-button>
 ```
 
-The button is controlled: set `selected` for its selected state. It reproduces Android's four resolved states, 100 ms delayed press response, corner and outline springs, variable Feldman Font text axes, and variable Material Symbol axes.
+Set `selected` to control selection. Add `toggle` to expose a pressed state even when the button starts unselected. Buttons have a Sea Glass surface: a tonal fill with soft pools of light and fine grain inside the shape. Everyday buttons, chips and choices keep it quiet, a nearly flat tone that deepens while pressed. A large filled primary, tertiary or error button (the one main action) carries more. Set `glass="quiet"`, `glass="hero"` or a number from 0 to 1 to override the derived level. A press immediately starts the ripple and springs the painted surface up by 2.3% on Low, 3.8% on Medium or 5.2% on High while the hit target and surrounding layout stay in place. A broad crest rolls across the face while the icon and label flex, and keeps drifting while held. Release carries the light back along a lower arc. Even a short tap has enough time to show the motion. Low settles smoothly, Medium adds a small rebound, and High gives the face a more pronounced bounce. Reduced motion and the `none` level use a static contact state. Set `cornerRadius` on `defaultState` or `selectedState` to choose that state’s resting shape. It stays fixed during a press and changes immediately on selection. A radius in a pressed override is ignored. Use `outlineWidth` and `outlineColor` for an explicitly outlined control. Keyboard focus has a separate visible indicator.
 
 ```js
 const button = document.querySelector('motion-button');
@@ -32,6 +32,19 @@ button.selectedState = {
 ```
 
 Theme colors can also be supplied with `--motion-button-background`, `--motion-button-color`, `--motion-button-selected-background`, and `--motion-button-selected-color`.
+
+## Choice rows
+
+Use `motion-button-group` for peer choices such as view modes or filters. A press borrows room from unused row width. Selected choices round into full pills as the whole surface takes on its selected color. The label and icon keep one readable ink throughout the change. The unselected choices retain quiet tonal fills and connected inner corners. With single selection, the chosen option keeps its width, roundness and color when pressed again. Pressing an unchecked option widens it and previews its selected shape and tint. In a multiple-choice row, pressing a checked filter immediately narrows it and previews its quieter unchecked finish. Activation completes the change. Canceling restores the committed state. Rows wrap when their labels and 48px minimum targets need more room. Native action buttons and split-button segments keep their own width rules.
+
+```html
+<motion-button-group id="layout" selection="single" aria-label="Layout">
+  <motion-button label="List" value="list" selected></motion-button>
+  <motion-button label="Grid" value="grid"></motion-button>
+</motion-button-group>
+```
+
+The group handles activation and dispatches a bubbling `change` event. Read the selected children’s `value` attributes. Single-choice rows use radio semantics and direction-aware arrow keys. Set `selection="multiple"` for independent filters. Group size tokens include `--motion-group-height`, `--motion-group-padding`, `--motion-group-font-size` and `--motion-group-icon-size`.
 
 ## Split button
 
@@ -51,6 +64,18 @@ Theme colors can also be supplied with `--motion-button-background`, `--motion-b
 const splitButton = document.querySelector('motion-split-button');
 splitButton.addEventListener('primary-action', () => createItem());
 splitButton.addEventListener('secondary-action', () => openMenu());
+```
+
+For the Android-style reveal, add `collapsible`. The opening control is a 56px circle by default. It expands into two independently focused actions with an 8px gap. Set the `expanded` property to close or open the control programmatically.
+
+```html
+<motion-split-button collapsible collapsed-icon="add" collapsed-aria-label="Show note actions"
+  label="New note" icon="edit_note" menu-icon="close" menu-aria-label="Hide note actions"></motion-split-button>
+```
+
+```js
+const reveal = document.querySelector('motion-split-button[collapsible]');
+reveal.addEventListener('secondary-action', () => { reveal.expanded = false; });
 ```
 
 Size either segment independently:
@@ -85,7 +110,7 @@ Use a total width with ratios when both segments should share the available spac
 
 The equivalent CSS variables are `--motion-split-width`, `--motion-split-height`, `--motion-split-font-size`, `--motion-split-icon-size`, `--motion-split-gap`, `--motion-split-content-gap`, `--motion-split-primary-padding`, `--motion-split-secondary-padding`, `--motion-split-primary-min-width`, and `--motion-split-secondary-min-width`.
 
-Corner motion can be tuned with `--motion-split-inner-radius`, `--motion-split-outer-radius`, `--motion-split-selected-inner-radius`, `--motion-split-pressed-inner-radius`, `--motion-split-pressed-outer-radius`, and `--motion-split-corner-duration`.
+Set the split geometry with `--motion-split-inner-radius`, `--motion-split-outer-radius` and `--motion-split-selected-inner-radius`. Each segment retains its shape throughout a press.
 
 ## Feldman Font
 

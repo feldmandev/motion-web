@@ -96,9 +96,12 @@ main {
   font: var(--mat-sys-body-large);
 }
 
-mat-button-toggle-group {
-  border-radius: 18px;
-  background: var(--mat-sys-surface-container);
+motion-button-group {
+  inline-size: min(100%, 24rem);
+  --motion-button-background: var(--mat-sys-surface-container-high);
+  --motion-button-color: var(--mat-sys-on-surface);
+  --motion-button-selected-background: var(--mat-sys-primary);
+  --motion-button-selected-color: var(--mat-sys-on-primary);
 }
 
 .hero-code {
@@ -264,5 +267,4 @@ footer a { color: var(--mat-sys-primary); }
   mat-toolbar { padding-inline: 14px; }
   .site-nav { gap: 14px; margin-inline-start: 16px; }
   .hero h1 { letter-spacing: -1.8px; }
-  mat-button-toggle-group { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
 }

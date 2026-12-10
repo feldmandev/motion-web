@@ -1,110 +1,329 @@
-import {MotionValue} from './motion-value.js';
+import { MotionValue, motionLevel } from './motion-value.js';
+
+const menuSprings = {
+  low: { dampingRatio: 1, stiffness: 900 },
+  medium: { dampingRatio: .76, stiffness: 570 },
+  high: { dampingRatio: .68, stiffness: 430 },
+};
+
+const arrow = '<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const check = '<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+const styles = `
+  :host { display: block; min-width: 0; color: var(--mat-sys-on-surface, #1d1b20); }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .trigger {
+    display: flex; align-items: center; gap: 12px; inline-size: 100%;
+    min-block-size: var(--motion-dropdown-height, 56px); box-sizing: border-box;
+    padding-block: 8px; padding-inline: 16px 12px;
+    border: 1px solid var(--mat-sys-outline, #79747e); border-radius: var(--motion-dropdown-radius, 20px);
+    background: var(--motion-dropdown-background, transparent); text-align: start;
+    touch-action: manipulation;
+  }
+  .trigger[aria-expanded=true] { border-color: var(--mat-sys-primary, #65558f); }
+  .trigger:disabled { opacity: .38; cursor: default; }
+  .field { flex: 1; min-width: 0; display: grid; }
+  .label { font-size: 12px; line-height: 16px; color: var(--mat-sys-on-surface-variant, #49454f); }
+  .trigger[aria-expanded=true] .label { color: var(--mat-sys-primary, #65558f); }
+  .value {
+    font-size: var(--motion-dropdown-font-size, 14px); line-height: 20px;
+    font-weight: var(--motion-dropdown-font-weight, 400);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .chevron, .check { width: 20px; height: 20px; flex: none; }
+  .chevron { color: var(--mat-sys-on-surface-variant, #49454f); rotate: var(--arrow-rotation, 0deg); }
+  button:focus-visible { outline: 2px solid var(--mat-sys-primary, #65558f); outline-offset: 2px; }
+  .popup {
+    position: fixed; inset: auto; margin: 0; box-sizing: border-box;
+    padding: 6px; border: 0; border-radius: 20px; overflow: hidden;
+    --menu-tone: color-mix(in srgb, var(--mat-sys-surface-container-low, #f7f2fa) 92%, var(--mat-sys-primary, #65558f));
+    background: var(--menu-tone);
+    color: var(--mat-sys-on-surface, #1d1b20);
+    box-shadow: 0 8px 24px rgb(0 0 0 / .19), 0 2px 6px rgb(0 0 0 / .12);
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    :host(:not([data-simple])) .popup {
+      background: color-mix(in srgb, var(--menu-tone) 92%, transparent);
+      backdrop-filter: blur(32px);
+    }
+  }
+  .options { display: grid; gap: 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .option {
+    display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 44px;
+    box-sizing: border-box; padding: 12px 16px; border: 0; border-radius: 14px;
+    background: transparent; text-align: start; font-size: 14px; line-height: 20px;
+  }
+  .option span { flex: 1; overflow-wrap: anywhere; }
+  .option[aria-selected=true] {
+    background: var(--mat-sys-primary-container, #eaddff);
+    color: var(--mat-sys-on-primary-container, #21005d);
+  }
+  .option:enabled:hover { box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor 8%, transparent); }
+  .option:enabled:active { box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor 12%, transparent); }
+  .option:focus-visible { outline-offset: -2px; }
+  .option:disabled { opacity: .38; cursor: default; }
+  @media (forced-colors: active) {
+    .popup { outline: 1px solid CanvasText; }
+    .option[aria-selected=true] { border: 1px solid Highlight; }
+  }
+`;
+
+const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+const lerp = (from, to, progress) => from + (to - from) * progress;
 
 export class MotionDropdown extends HTMLElement {
-  static observedAttributes = ['label', 'disabled', 'motion-level'];
+  static observedAttributes = ['label', 'aria-label', 'disabled'];
+
+  #options = [];
+  #value = '';
+  #expanded = false;
+  #trigger;
+  #popup;
+  #list;
+  #label;
+  #display;
+  #progress;
+  #abort;
+  #bounds;
+  #morph;
+
   constructor() {
-    super(); this._options = []; this._value = '';
-    this.attachShadow({mode: 'open'}).innerHTML = `<style>
-      :host{display:block;min-width:0;font:inherit;color:var(--mat-sys-on-surface)}button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:default}
-      .trigger{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--motion-dropdown-height,56px);box-sizing:border-box;padding:10px 16px;border:1px solid var(--mat-sys-outline-variant);border-radius:var(--motion-dropdown-radius,20px);background:var(--motion-dropdown-background,var(--mat-sys-surface-container-high));text-align:start}
-      .field{flex:1;min-width:0;display:grid;gap:3px}.label{font-size:12px;color:var(--mat-sys-on-surface-variant)}.value{font-size:var(--motion-dropdown-font-size,14px);font-weight:var(--motion-dropdown-font-weight,400);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chevron{width:20px;height:20px;flex-shrink:0;transition:transform 180ms cubic-bezier(.4,0,.2,1)}
-      button:focus-visible{outline:2px solid var(--mat-sys-tertiary);outline-offset:2px}.trigger[aria-expanded=true]{border-color:var(--mat-sys-tertiary)}
-      .popup{position:fixed;inset:auto;margin:0;padding:6px;box-sizing:border-box;border:1px solid var(--mat-sys-outline-variant);border-radius:20px;background:color-mix(in srgb,var(--mat-sys-surface-container-high),transparent 8%);backdrop-filter:blur(22px);color:var(--mat-sys-on-surface);box-shadow:0 8px 28px #0003;overflow:hidden}
-      .body{display:flex;flex-direction:column}.options{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;transform-origin:top center}.options::-webkit-scrollbar{display:none}.above .options{transform-origin:bottom center}
-      .option{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;min-height:52px;padding:12px 16px;background:transparent;text-align:start;font-size:14px;transition:background 140ms}.option span{flex:1}.option+.option{margin-top:2px}.option:hover{background:var(--mat-sys-surface-container-highest)}.option[aria-selected=true]{background:var(--mat-sys-tertiary-container);color:var(--mat-sys-on-tertiary-container)}
-      @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-      </style><button class="trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="field"><span class="label"></span><span class="value"></span></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="popup" popover="manual"><div class="body"><div class="options" role="listbox"></div></div></div>`;
-    this.trigger = this.shadowRoot.querySelector('.trigger'); this.popup = this.shadowRoot.querySelector('.popup'); this.list = this.shadowRoot.querySelector('.options');
-    this.trigger.addEventListener('click', () => this.toggle());
-    this.list.addEventListener('wheel', event => {
-      if (event.ctrlKey) return;
-      event.stopPropagation();
-      if (this.list.scrollHeight <= this.list.clientHeight || (event.deltaY < 0 && this.list.scrollTop <= 0) || (event.deltaY > 0 && this.list.scrollTop + this.list.clientHeight >= this.list.scrollHeight - 1)) event.preventDefault();
-    }, {passive:false});
-    this.shadowRoot.addEventListener('keydown', event => this.key(event));
-    this.list.addEventListener('click', event => {
-      const option = event.target.closest('button'); if (!option || option.disabled) return;
-      this.value = this._options[Number(option.dataset.index)].value; this.dispatchEvent(new Event('change', {bubbles: true})); this.close();
+    super();
+    const root = this.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>${styles}</style>
+      <button part="trigger" class="trigger" type="button" aria-haspopup="listbox" aria-controls="options" aria-expanded="false">
+        <span class="field"><span class="label"></span><span class="value"></span></span>${arrow}
+      </button>
+      <div class="popup" part="popup" popover="manual">
+        <div id="options" class="options" role="listbox"></div>
+      </div>`;
+    this.#trigger = root.querySelector('.trigger');
+    this.#popup = root.querySelector('.popup');
+    this.#list = root.querySelector('.options');
+    this.#label = root.querySelector('.label');
+    this.#display = root.querySelector('.value');
+    this.#trigger.addEventListener('click', () => this.#expanded ? this.close() : this.open());
+    root.addEventListener('keydown', event => this.#key(event));
+    root.addEventListener('focusout', () => queueMicrotask(() => {
+      if (this.isConnected && !root.activeElement) this.close(false);
+    }));
+    this.#list.addEventListener('click', event => {
+      const option = event.target.closest('.option');
+      if (!option || option.disabled || !this.#expanded) return;
+      const value = String(this.#options[Number(option.dataset.index)].value);
+      if (value !== this.value) {
+        this.value = value;
+        this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+      }
+      this.close();
     });
   }
+
   connectedCallback() {
-    this.progress = new MotionValue(this, 0, value => this.animate(value));
-    this.abort = new AbortController(); const options = {signal: this.abort.signal};
-    document.addEventListener('pointerdown', event => {if (!event.composedPath().includes(this)) this.close(false);}, options);
-    document.addEventListener('keydown', event => {if (event.key === 'Escape') this.close();}, options);
-    window.addEventListener('resize', () => this.position(), options);
-    document.addEventListener('scroll', event => {if (!event.composedPath().includes(this)) this.position();}, {...options, capture:true});
-    this.closest('dialog')?.addEventListener('close', () => this.close(false), options); this.render();
+    this.#progress = new MotionValue(this, 0, value => this.#paint(value), menuSprings);
+    this.#abort = new AbortController();
+    const options = { signal: this.#abort.signal };
+    this.ownerDocument.addEventListener('pointerdown', event => {
+      if (!event.composedPath().includes(this)) this.close(false);
+    }, options);
+    window.addEventListener('resize', () => this.#position(), options);
+    window.visualViewport?.addEventListener('resize', () => this.#position(), options);
+    this.ownerDocument.addEventListener('scroll', event => {
+      if (!event.composedPath().includes(this)) this.#position();
+    }, { ...options, capture: true });
+    this.closest('dialog')?.addEventListener('close', () => this.close(false), options);
+    this.#renderSelection();
   }
-  disconnectedCallback() {this.abort?.abort(); this.progress?.dispose(); if (this.popup.matches(':popover-open')) this.popup.hidePopover();}
-  get options() {return this._options;}
-  set options(value) {const key = JSON.stringify(value || []); if (key === this.optionsKey) return; this.optionsKey = key; this._options = value || []; this.render();}
-  get value() {return this._value;}
-  set value(value) {this._value = String(value ?? ''); this.render();}
-  get label() {return this.getAttribute('label') || '';}
-  set label(value) {this.setAttribute('label', value || '');}
-  get disabled() {return this.hasAttribute('disabled');}
-  set disabled(value) {this.toggleAttribute('disabled', Boolean(value));}
-  attributeChangedCallback() {if (this.trigger) this.render(); if (this.disabled) this.close(false);}
-  render() {
-    const selected = this._options.find(x => String(x.value) === this.value);
-    for (const element of this.shadowRoot.querySelectorAll('.label')) {element.textContent = this.label; element.hidden = !this.label;}
-    for (const element of this.shadowRoot.querySelectorAll('.value')) element.textContent = selected?.label || 'Select';
-    this.trigger.disabled = this.disabled; this.trigger.setAttribute('aria-label', this.getAttribute('aria-label') || this.label || selected?.label || 'Select');
-    this.list.setAttribute('aria-label', this.trigger.getAttribute('aria-label'));
-    this.list.replaceChildren(...this._options.map((item, index) => {
-      const button = document.createElement('button'); button.type = 'button'; button.className = 'option'; button.dataset.index = index;
-      button.setAttribute('role', 'option'); button.setAttribute('aria-selected', String(String(item.value) === this.value)); button.disabled = Boolean(item.disabled);
-      const text = document.createElement('span'); text.textContent = item.label; button.append(text);
-      if (String(item.value) === this.value) {const check = document.createElement('span'); check.textContent = '✓'; check.style.flex = '0'; button.append(check);}
+
+  disconnectedCallback() {
+    this.#abort?.abort();
+    this.#progress?.dispose();
+    this.#progress = null;
+    this.#expanded = false;
+    this.#trigger.setAttribute('aria-expanded', 'false');
+    this.#trigger.style.removeProperty('--arrow-rotation');
+    if (this.#popup.matches(':popover-open')) this.#popup.hidePopover();
+  }
+
+  get options() { return this.#options; }
+  set options(items) {
+    const next = Array.isArray(items) ? items : [];
+    const previous = this.#options;
+    if (previous.length === next.length && previous.every((item, i) =>
+      item.value === next[i].value && item.label === next[i].label && item.disabled === next[i].disabled)) return;
+    this.#options = next.map(item => ({ ...item }));
+    const active = this.shadowRoot.activeElement;
+    const activeValue = previous[Number(active?.dataset.index)]?.value;
+    this.#list.replaceChildren(...this.#options.map((item, index) => {
+      const button = this.ownerDocument.createElement('button');
+      button.type = 'button';
+      button.className = 'option';
+      button.part.add('option');
+      button.dataset.index = String(index);
+      button.tabIndex = -1;
+      button.setAttribute('role', 'option');
+      button.disabled = Boolean(item.disabled);
+      button.innerHTML = `<span></span>${check}`;
+      button.firstElementChild.textContent = item.label;
       return button;
     }));
+    this.#renderSelection();
+    if (!next.length) this.close();
+    if (this.#expanded) {
+      this.#position();
+      if (activeValue !== undefined) {
+        this.#focus(this.#enabled().find(button => this.#options[Number(button.dataset.index)].value === activeValue)
+          ?? this.#preferred());
+      }
+    }
   }
-  toggle() {if (this.expanded) this.close(); else this.open();}
+
+  get value() { return this.#value; }
+  set value(value) {
+    this.#value = String(value ?? '');
+    this.#renderSelection();
+  }
+  get label() { return this.getAttribute('label') ?? ''; }
+  set label(value) { this.setAttribute('label', value ?? ''); }
+  get disabled() { return this.hasAttribute('disabled'); }
+  set disabled(value) { this.toggleAttribute('disabled', Boolean(value)); }
+
+  attributeChangedCallback() {
+    this.#renderSelection();
+    if (this.disabled) this.close(false);
+  }
+
+  #renderSelection() {
+    const selected = this.#options.find(item => String(item.value) === this.value);
+    const name = this.getAttribute('aria-label') || this.label || 'Select';
+    this.#label.textContent = this.label;
+    this.#label.hidden = !this.label;
+    this.#display.textContent = selected?.label ?? 'Select';
+    this.#trigger.disabled = this.disabled;
+    this.#trigger.setAttribute('aria-label', selected ? `${name}: ${selected.label}` : name);
+    this.#list.setAttribute('aria-label', name);
+    for (const [index, option] of Array.from(this.#list.children).entries()) {
+      const checked = this.#options[index] === selected;
+      option.setAttribute('aria-selected', String(checked));
+      option.querySelector('.check').style.visibility = checked ? 'visible' : 'hidden';
+    }
+  }
+
   open() {
-    if (this.disabled) return;
-    this.expanded = true; this.trigger.setAttribute('aria-expanded', 'true');
-    if (!this.popup.matches(':popover-open')) this.popup.showPopover();
-    this.position(); this.progress.to(1);
+    if (!this.#progress || this.disabled || this.#expanded || !this.#options.length) return;
+    const level = motionLevel(this);
+    this.#morph = level === 'medium' || level === 'high';
+    this.toggleAttribute('data-simple', getComputedStyle(this).getPropertyValue('--motion-visual-style').trim() === 'simple');
+    this.#expanded = true;
+    this.#trigger.setAttribute('aria-expanded', 'true');
+    this.#list.inert = false;
+    if (!this.#popup.matches(':popover-open')) this.#popup.showPopover();
+    this.#position();
+    this.#progress.to(1);
+    this.#focus(this.#preferred());
   }
-  position() {
-    if (!this.expanded) return;
-    const rect = this.trigger.getBoundingClientRect(), below = innerHeight - rect.bottom - 20, above = rect.top - 20;
-    this.above = below < Math.min(160, this._options.length * 54) && above > below;
-    this.list.style.maxHeight = Math.min(320, Math.max(0, (this.above ? above : below) - 14)) + 'px';
-    this.popup.classList.toggle('above', this.above);
-    this.popup.style.width = Math.min(Math.max(rect.width, 200), innerWidth - 24) + 'px';
-    this.popup.style.left = Math.max(12, Math.min(rect.left, innerWidth - parseFloat(this.popup.style.width) - 12)) + 'px';
-    this.height = this.popup.getBoundingClientRect().height;
-    const top = this.above ? rect.top - this.height - 8 : rect.bottom + 8;
-    this.popup.style.top = top + 'px';
-    this.anchorHeight = Math.min(rect.height, this.height);
-    this.anchorOffset = this.above ? 8 : -8;
-    this.anchorRadius = parseFloat(getComputedStyle(this.trigger).borderRadius) || 20;
-    this.animate(this.progress.value);
+
+  close(focus = true) {
+    if (!this.#expanded) return;
+    this.#expanded = false;
+    this.#trigger.setAttribute('aria-expanded', 'false');
+    if (focus) this.#trigger.focus({ preventScroll: true });
+    this.#list.inert = true;
+    this.#progress.to(0);
   }
-  close(focus = true) {if (!this.expanded) return; this.expanded = false; this.trigger.setAttribute('aria-expanded', 'false'); this.progress?.to(0); if (focus) this.trigger.focus();}
-  animate(value) {
-    const progress = Math.max(0, Math.min(1, value)), hidden = (this.height - this.anchorHeight) * (1 - progress);
-    this.popup.style.clipPath = `inset(${this.above ? hidden : 0}px 0 ${this.above ? 0 : hidden}px 0 round ${this.anchorRadius + (20 - this.anchorRadius) * progress + Math.sin(progress * Math.PI) * 8}px)`;
-    this.popup.style.transform = `translateY(${this.anchorOffset * (1 - progress)}px)`;
-    this.list.style.opacity = Math.max(0, Math.min(1, (progress - .12) / .38));
-    this.list.style.filter = `blur(${16 * (1 - Math.max(0, Math.min(1, (progress - .35) / .65)))}px)`;
-    this.list.style.transform = `scaleY(${Math.max(.01, value)})`;
-    for (const arrow of this.shadowRoot.querySelectorAll('.chevron')) arrow.style.transform = `rotate(${180 * progress}deg)`;
-    if (!this.expanded && value <= .001 && this.popup.matches(':popover-open')) this.popup.hidePopover();
+
+  #position() {
+    if (!this.#expanded) return;
+    const anchor = this.#trigger.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewportHeight = viewport?.height ?? document.documentElement.clientHeight;
+    const viewportWidth = viewport?.width ?? document.documentElement.clientWidth;
+    const leftEdge = (viewport?.offsetLeft ?? 0) + 8;
+    const topEdge = (viewport?.offsetTop ?? 0) + 8;
+    const rightEdge = leftEdge + viewportWidth - 16;
+    const bottomEdge = topEdge + viewportHeight - 16;
+    const gap = 4;
+    const below = bottomEdge - anchor.bottom - gap;
+    const above = anchor.top - topEdge - gap;
+    const maxWidth = Math.max(0, rightEdge - leftEdge);
+    const width = Math.min(maxWidth, Math.max(112, anchor.width));
+    const start = getComputedStyle(this).direction === 'rtl' ? anchor.right - width : anchor.left;
+    const left = clamp(start, leftEdge, rightEdge - width);
+    this.#popup.style.width = `${width}px`;
+    this.#list.style.maxHeight = '308px';
+    const preferredHeight = this.#popup.offsetHeight;
+    const opensAbove = below < preferredHeight && above > below;
+    this.#list.style.maxHeight = `${clamp((opensAbove ? above : below) - 12, 0, 308)}px`;
+    const height = this.#popup.offsetHeight;
+    const top = opensAbove ? anchor.top - gap - height : anchor.bottom + gap;
+    this.#bounds = {
+      anchor, left, width, height, top, opensAbove,
+      radius: parseFloat(getComputedStyle(this.#trigger).borderTopLeftRadius) || 20,
+    };
+    this.#paint(this.#progress.value);
   }
-  key(event) {
-    if (event.key === 'Escape' && this.expanded) {event.preventDefault(); event.stopPropagation(); this.close(); return;}
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault(); if (!this.expanded) this.open();
-    const buttons = [...this.list.querySelectorAll('button:not(:disabled)')], index = buttons.indexOf(this.shadowRoot.activeElement);
-    const button = buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))];
-    if (!button) return;
-    button.focus({preventScroll:true});
-    const bounds = button.getBoundingClientRect(), viewport = this.list.getBoundingClientRect();
-    if (bounds.top < viewport.top) this.list.scrollTop -= viewport.top - bounds.top;
-    else if (bounds.bottom > viewport.bottom) this.list.scrollTop += bounds.bottom - viewport.bottom;
+
+  #paint(value) {
+    if (!this.#bounds) return;
+    const t = clamp(value);
+    const { anchor, left, width, top, height, radius, opensAbove } = this.#bounds;
+    const menuReveal = this.#morph ? clamp((t - .2) / .65) : t;
+    if (this.#morph && t < 1) {
+      const shift = lerp(anchor.left, left, t) - left;
+      const currentWidth = Math.min(width, lerp(anchor.width, width, t));
+      const hiddenHeight = Math.max(0, height - lerp(anchor.height, height, t));
+      const offset = opensAbove ? anchor.bottom - (top + height) : anchor.top - top;
+      this.#popup.style.clipPath = `inset(${opensAbove ? hiddenHeight : 0}px ${Math.max(0, width - currentWidth)}px ${opensAbove ? 0 : hiddenHeight}px 0 round ${lerp(radius, 20, t)}px)`;
+      this.#popup.style.transform = `translate(${shift}px, ${offset * (1 - t)}px)`;
+    } else {
+      this.#popup.style.clipPath = '';
+      this.#popup.style.transform = '';
+    }
+    this.#popup.style.left = `${left}px`;
+    this.#popup.style.top = `${top}px`;
+    this.#popup.style.opacity = String(this.#morph ? clamp(t * 5) : t);
+    this.#list.style.opacity = String(menuReveal);
+    this.#list.style.filter = this.#morph && menuReveal < 1 ? `blur(${16 * (1 - menuReveal)}px)` : '';
+    this.#trigger.style.setProperty('--arrow-rotation', `${180 * t}deg`);
+    if (!this.#expanded && t === 0 && this.#popup.matches(':popover-open')) this.#popup.hidePopover();
+  }
+
+  #enabled() { return Array.from(this.#list.querySelectorAll('.option:enabled')); }
+  #preferred() {
+    const options = this.#enabled();
+    return options.find(option => option.getAttribute('aria-selected') === 'true') ?? options[0];
+  }
+  #focus(option) {
+    option?.focus({ preventScroll: true });
+    if (!option) return;
+    const top = option.offsetTop - this.#list.offsetTop;
+    if (top < this.#list.scrollTop) this.#list.scrollTop = top;
+    else if (top + option.offsetHeight > this.#list.scrollTop + this.#list.clientHeight) {
+      this.#list.scrollTop = top + option.offsetHeight - this.#list.clientHeight;
+    }
+  }
+
+  #key(event) {
+    if (this.#expanded && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+      return;
+    }
+    if (this.#expanded && event.key === 'Tab') {
+      this.close();
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) || this.disabled) return;
+    event.preventDefault();
+    const wasExpanded = this.#expanded;
+    this.open();
+    const buttons = this.#enabled();
+    const index = buttons.indexOf(this.shadowRoot.activeElement);
+    if (!wasExpanded && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && this.#preferred()?.getAttribute('aria-selected') === 'true') return;
+    if (event.key === 'Home' || (!wasExpanded && event.key === 'ArrowDown')) this.#focus(buttons[0]);
+    else if (event.key === 'End' || (!wasExpanded && event.key === 'ArrowUp')) this.#focus(buttons.at(-1));
+    else this.#focus(buttons[clamp(index + (event.key === 'ArrowDown' ? 1 : -1), 0, buttons.length - 1)]);
   }
 }
+
 if (!customElements.get('motion-dropdown')) customElements.define('motion-dropdown', MotionDropdown);
