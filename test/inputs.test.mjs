@@ -67,6 +67,17 @@ test('a rail opens to show labels beside its icons', async () => {
   assert.equal(await page.evaluate(() => n.value), 'b');
 });
 
+test('a floating rail names only its current place, and fits the name', async () => {
+  const page = await open(`<motion-navigation-rail id="n" floating value="a" style="height:500px"><motion-nav-item value="a" label="Home" icon="home"></motion-nav-item><motion-nav-item value="b" label="Components" icon="map"></motion-nav-item></motion-navigation-rail>`);
+  const items = () => page.evaluate(() => [...n.shadowRoot.querySelectorAll('.row > .item')].map(item => ({ height: item.offsetHeight, name: item.querySelector('.widest').offsetWidth, shown: getComputedStyle(item.querySelector('.text')).opacity })));
+  await page.waitForTimeout(700);
+  assert.deepEqual((await items()).map(({ height, shown }) => [height, shown]), [[96, '1'], [64, '0']]);
+  await press(page, page.locator('#n').getByRole('button', { name: 'Components' }));
+  await page.waitForTimeout(900);
+  assert.deepEqual((await items()).map(({ height, shown }) => [height, shown]), [[64, '0'], [96, '1']]);
+  assert.ok((await items()).every(({ name }) => name <= 52));
+});
+
 for (const rtl of [false, true]) test(`a switch flips by press and by drag${rtl ? ', right to left' : ''}`, async () => {
   const page = await open('<form id="f"><motion-switch id="s" name="on"></motion-switch></form>', { rtl, script: `s.addEventListener('change', () => log.push(s.checked))` });
   const button = page.locator('#s').getByRole('switch');

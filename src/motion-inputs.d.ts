@@ -37,7 +37,7 @@ declare class MotionNavigation extends HTMLElement {
   value: string;
 }
 export class MotionNavigationBar extends MotionNavigation {}
-export class MotionNavigationRail extends MotionNavigation { expanded: boolean; }
+export class MotionNavigationRail extends MotionNavigation { expanded: boolean; floating: boolean; }
 
 /** Dispatches `input` and `change`. */
 export class MotionSwitch extends HTMLElement { checked: boolean; disabled: boolean; name: string; }

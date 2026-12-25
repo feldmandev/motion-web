@@ -2,7 +2,7 @@
 
 Framework-independent expressive motion controls built as native Web Components from the Motion Android design.
 
-[Live Angular Material demo](https://ofercraft.github.io/motion-web/)
+[Live demo](https://feldmandev.github.io/motion-web/)
 
 ## Install
 
@@ -183,7 +183,7 @@ Or set `options` to strings or `{value, label, icon, disabled}`. Given a width, 
 </motion-navigation-bar>
 ```
 
-A click reaches the `motion-nav-item`, so a router's link handler works, and `preventDefault()` stops a link. Listen for `change`, and `reselect` when the current destination is pressed again. `labels` is `selected`, `always` or `none`. `fixed` floats the bar over the page, which blurs away behind it. With the `toolbar` attribute the bar turns into whatever is in `slot="toolbar"`, for a selection. The rail takes `expanded`, `align` and the slots `header` and `end`.
+A click reaches the `motion-nav-item`, so a router's link handler works, and `preventDefault()` stops a link. Listen for `change`, and `reselect` when the current destination is pressed again. `labels` is `selected`, `always` or `none`. `fixed` floats the bar over the page, which blurs away behind it. With the `toolbar` attribute the bar turns into whatever is in `slot="toolbar"`, for a selection. The rail takes `expanded`, `floating` (a pill of its own, where the current one says its name), `align` and the slots `header` and `end`.
 
 ## Text field
 

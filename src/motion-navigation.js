@@ -21,7 +21,7 @@ const colours = `
 `;
 
 class NavigationBase extends MotionElement {
-  static observedAttributes = ['value', 'labels', 'aria-label', 'visual-style', 'expanded', 'toolbar'];
+  static observedAttributes = ['value', 'labels', 'aria-label', 'visual-style', 'expanded', 'floating', 'toolbar'];
   #items = null; #value = null;
   #observer = new MutationObserver(records => {
     if (records.some(record => record.target !== this || record.type === 'childList')) this.read();
@@ -47,7 +47,7 @@ class NavigationBase extends MotionElement {
   attributeChangedCallback(name, before, after) {
     if (before === after || !this.isConnected) return;
     if (name === 'value') this.#value = after;
-    if (name === 'labels' || name === 'expanded') this.read();
+    if (name === 'labels' || name === 'expanded' || name === 'floating') this.read();
     this.sync();
   }
   levelChanged() { if (this.row) this.sync(); }
@@ -207,21 +207,51 @@ const railStyles = `
   :host([expanded]) .over .text { visibility: visible; color: inherit; }
   :host([expanded]) .rail .text { justify-items: start; }
   :host([expanded]) .rail .badge { inset-inline-start: auto; inset-inline-end: 16px; inset-block-start: calc(50% - 8px); }
+  /* The destinations stand on a pill of their own. The chosen one grows and says its name. */
+  :host([floating]:not([expanded])) .rail { background: none; inline-size: 100%; min-inline-size: 80px; padding-inline: 0; align-items: center; }
+  :host([floating]:not([expanded])) .middle { box-sizing: border-box; inline-size: 80px; padding: 8px; border-radius: 40px; background: var(--motion-nav-background, var(--mat-sys-surface-container, #f3edf7)); }
+  :host([floating]:not([expanded])) .item { block-size: 64px; border-radius: 32px; --widest: var(--fit, 100); --item-font: 11px; transition: block-size var(--room-ms) var(--room-ease); }
+  :host([floating]:not([expanded])) [data-selected] { block-size: 96px; --x: var(--fit, 100); }
+  :host([floating]:not([expanded])) .touch { inset: 0; block-size: auto; }
+  :host([floating]:not([expanded])) .in { gap: 0; }
+  :host([floating]:not([expanded])) .symbol { inline-size: 32px; block-size: 32px; font-size: 24px; }
+  :host([floating]:not([expanded])) .text { grid-template-rows: 0fr; margin: 0; padding: 0; opacity: 0; transition: grid-template-rows var(--room-ms) var(--room-ease), opacity var(--room-ms) ease; }
+  :host([floating]:not([expanded])) .text > * { min-block-size: 0; overflow: hidden; }
+  :host([floating]:not([expanded])) [data-selected] .text { grid-template-rows: 1fr; opacity: 1; }
+  :host([floating]:not([expanded])) .over .text { visibility: visible; color: inherit; }
+  :host([floating]:not([expanded])) .badge { inset-block-start: -4px; }
   .items { display: none; }
   slot[name=header], slot[name=end] { display: grid; justify-items: center; gap: 8px; }
   :host([expanded]) :is(slot[name=header], slot[name=end]) { justify-items: start; }
 `;
 
-/** The same destinations down the side of a wider window. `expanded` puts the labels beside the icons. */
+/**
+ * The same destinations down the side of a wider window. `expanded` puts the labels beside the icons;
+ * `floating` stands them on a pill, where only the current one says its name.
+ */
 export class MotionNavigationRail extends NavigationBase {
   constructor() {
     super(`<nav class="rail motion-text" part="rail"><slot name="header"></slot><div class="middle"><div class="row"></div></div><slot name="end"></slot><slot class="items"></slot></nav>`, pillRowStyles + colours + railStyles);
     this.surface = this.$('.rail');
     this.start({ row: this.$('.row'), vertical: true });
-    this.row.target = item => this.expanded ? item : item.querySelector('.symbol') ?? item;
+    this.row.target = item => this.expanded || this.floating ? item : item.querySelector('.symbol') ?? item;
   }
   get expanded() { return this.hasAttribute('expanded'); }
   set expanded(value) { this.toggleAttribute('expanded', Boolean(value)); }
+  get floating() { return this.hasAttribute('floating'); }
+  set floating(value) { this.toggleAttribute('floating', Boolean(value)); }
+  connectedCallback() { super.connectedCallback(); document.fonts?.ready.then(() => { if (this.isConnected) this.#fit(); }); }
+  read() { super.read(); this.#fit(); }
   sync() { super.sync(); this.surface.classList.remove('plain'); }
+  /** A long name on the floating pill is set in narrower letters, not cut. */
+  #fit() {
+    if (!this.floating || this.expanded) return;
+    const copies = [...this.shadowRoot.querySelectorAll('.over > .item')];
+    let wide = this.row.items.map((item, i) => [item.querySelector('.widest'), item, copies[i]]).filter(([word]) => word);
+    for (let width = 100; wide.length && width >= 40; width -= 10) {
+      for (const [, ...both] of wide) for (const item of both) item.style.setProperty('--fit', width);
+      wide = wide.filter(([word]) => word.offsetWidth > 52);
+    }
+  }
 }
 defineMotion('motion-navigation-rail', MotionNavigationRail);
