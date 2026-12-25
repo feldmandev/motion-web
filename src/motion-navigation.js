@@ -210,7 +210,7 @@ const railStyles = `
   /* The destinations stand on a pill of their own. The chosen one grows and says its name. */
   :host([floating]:not([expanded])) .rail { background: none; inline-size: 100%; min-inline-size: 80px; padding-inline: 0; align-items: center; }
   :host([floating]:not([expanded])) .middle { box-sizing: border-box; inline-size: 80px; padding: 8px; border-radius: 40px; background: var(--motion-nav-background, var(--mat-sys-surface-container, #f3edf7)); }
-  :host([floating]:not([expanded])) .item { block-size: 64px; border-radius: 32px; --widest: var(--fit, 100); --item-font: 11px; transition: block-size var(--room-ms) var(--room-ease); }
+  :host([floating]:not([expanded])) .item { block-size: 64px; border-radius: 32px; --widest: var(--fit, 100); --item-font: 10.5px; transition: block-size var(--room-ms) var(--room-ease); }
   :host([floating]:not([expanded])) [data-selected] { block-size: 96px; --x: var(--fit, 100); }
   :host([floating]:not([expanded])) .touch { inset: 0; block-size: auto; }
   :host([floating]:not([expanded])) .in { gap: 0; }
@@ -248,9 +248,9 @@ export class MotionNavigationRail extends NavigationBase {
     if (!this.floating || this.expanded) return;
     const copies = [...this.shadowRoot.querySelectorAll('.over > .item')];
     let wide = this.row.items.map((item, i) => [item.querySelector('.widest'), item, copies[i]]).filter(([word]) => word);
-    for (let width = 100; wide.length && width >= 40; width -= 10) {
+    for (let width = 100; wide.length && width >= 25; width -= 15) {
       for (const [, ...both] of wide) for (const item of both) item.style.setProperty('--fit', width);
-      wide = wide.filter(([word]) => word.offsetWidth > 52);
+      wide = wide.filter(([word]) => word.offsetWidth > 57);
     }
   }
 }

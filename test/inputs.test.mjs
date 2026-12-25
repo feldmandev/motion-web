@@ -75,7 +75,7 @@ test('a floating rail names only its current place, and fits the name', async ()
   await press(page, page.locator('#n').getByRole('button', { name: 'Components' }));
   await page.waitForTimeout(900);
   assert.deepEqual((await items()).map(({ height, shown }) => [height, shown]), [[64, '0'], [96, '1']]);
-  assert.ok((await items()).every(({ name }) => name <= 52));
+  assert.ok((await items()).every(({ name }) => name <= 57));
 });
 
 for (const rtl of [false, true]) test(`a switch flips by press and by drag${rtl ? ', right to left' : ''}`, async () => {
