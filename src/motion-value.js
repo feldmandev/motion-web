@@ -1,21 +1,10 @@
-import { stepSpring, MOTION_LEVEL_CHANGE_EVENT } from './motion-button.js';
+import { MOTION_LEVEL_CHANGE_EVENT, levelSpring, motionLevel, reducedMotion, stepSpring } from './motion-core.js';
 
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const springs = {
-  low: { dampingRatio: .80, stiffness: 600 },
-  medium: { dampingRatio: .72, stiffness: 500 },
-  high: { dampingRatio: .40, stiffness: 350 },
-};
-
-export function motionLevel(host) {
-  if (reducedMotion.matches) return 'none';
-  const level = host.getAttribute('motion-level') || getComputedStyle(host).getPropertyValue('--motion-level').trim();
-  return level === 'none' || Object.hasOwn(springs, level) ? level : 'medium';
-}
+export { motionLevel };
 
 // Retargeting a spring preserves velocity so an interrupted transition can reverse smoothly.
 export class MotionValue {
-  constructor(host, value, render, presets = springs) {
+  constructor(host, value, render, presets = {}) {
     this.host = host;
     this.value = this.target = value;
     this.velocity = 0;
@@ -41,7 +30,7 @@ export class MotionValue {
     let previous = performance.now();
     const tick = now => {
       const level = motionLevel(this.host);
-      const spec = this.presets[level] ?? springs[level];
+      const spec = this.presets[level] ?? levelSpring('shape', level);
       const next = stepSpring(this.value, this.velocity, this.target, Math.max(.001, Math.min(.032, (now - previous) / 1000)), spec);
       previous = now;
       this.value = next.value;

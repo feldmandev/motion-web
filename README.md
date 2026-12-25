@@ -112,6 +112,50 @@ The equivalent CSS variables are `--motion-split-width`, `--motion-split-height`
 
 Set the split geometry with `--motion-split-inner-radius`, `--motion-split-outer-radius` and `--motion-split-selected-inner-radius`. Each segment retains its shape throughout a press.
 
+## Dropdown
+
+`motion-dropdown` picks one value. The field itself becomes the menu: it draws in slightly, grows into the list from the same place, and folds back into itself on close.
+
+```html
+<motion-dropdown id="term" name="term" label="Semester" icon="calendar_month"></motion-dropdown>
+```
+
+```js
+const term = document.querySelector('#term');
+term.options = [
+  { value: 'autumn', label: 'Autumn 2026', icon: 'eco', description: 'October to January' },
+  { value: 'spring', label: 'Spring 2027', icon: 'local_florist' },
+];
+term.value = 'spring';
+term.addEventListener('change', () => load(term.value));
+```
+
+`<option>` children work too. Each option may have an `icon`, a `description` and `trailing` text. The field is filled by default; set `variant="tonal"` or `"outlined"`, and `label-position="above"` or `"none"` (the label stays the accessible name). `placeholder`, `supporting`, `density="compact"`, `disabled` and `show-description` cover the rest. With a `name` it submits, resets and restores with its form. The menu opens upward when there is more room there, is never narrower than the field, and wraps long labels.
+
+Size and colour: `--motion-dropdown-height`, `--motion-dropdown-radius`, `--motion-dropdown-background`, `--motion-dropdown-font-size`, `--motion-dropdown-font-weight`.
+
+## Menu
+
+`motion-menu` opens actions from any element. A button becomes the menu. Use `animation="morph"` for a row, a card or a floating button, where the menu grows out of the edge and lets go of it.
+
+```html
+<motion-menu aria-label="Account">
+  <motion-button slot="trigger" icon="person" aria-label="Account" width="48" height="48"></motion-button>
+  <div slot="header">Dana Levi</div>
+  <motion-menu-item icon="settings" label="Settings" href="/settings"></motion-menu-item>
+  <motion-menu-item icon="palette" label="Theme">
+    <motion-menu-item label="Light" checkable></motion-menu-item>
+    <motion-menu-item label="Dark" checked></motion-menu-item>
+  </motion-menu-item>
+  <hr>
+  <motion-menu-item icon="logout" label="Sign out" destructive></motion-menu-item>
+</motion-menu>
+```
+
+Listen for `click` on an item, or `select` on the menu (`event.detail.item`, `event.detail.value`). Items inside an item become a page of their own, with a Back row. Instead of the slot, name a trigger with `trigger="id"`, call `menu.showFor(element)`, or open at the pointer with `context-for="id"` or `menu.showAt(x, y)`. `align` is `start`, `end`, `center` or `window`; by default the menu opens toward the side with room.
+
+Both share `--motion-menu-background`, `--motion-menu-max-height`, `--motion-menu-min-width` and `--motion-menu-max-width`. Corners stay concentric: a 20px shell, 6px around, 14px rows.
+
 ## Feldman Font
 
 Motion Web bundles Feldman Font, an OFL-licensed modified typeface based on Google Sans Flex and Fredoka. Characters supported by Google Sans Flex retain their original outlines and variable behavior. Characters missing from Google Sans Flex, including Hebrew, come from Fredoka.

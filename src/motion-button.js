@@ -1,47 +1,6 @@
-const feldmanFontUrl = new URL('./fonts/feldman_font.woff2', import.meta.url).href;
-const materialSymbolsUrl = new URL('./fonts/material_symbols_rounded.woff2', import.meta.url).href;
+import { MOTION_LEVEL_CHANGE_EVENT, ensureMotionStyles, glassSeed, seededSpread, setDefaultMotionLevel, stepSpring } from './motion-core.js';
 
-function ensureMotionStyles() {
-  if (document.getElementById('motion-web-fonts')) return;
-  const style = document.createElement('style');
-  style.id = 'motion-web-fonts';
-  style.textContent = `
-    @font-face {
-      font-family: 'Motion Feldman Font';
-      src: url('${feldmanFontUrl}') format('woff2');
-      font-weight: 1 1000;
-      font-stretch: 25% 151%;
-      font-style: normal;
-    }
-    @font-face {
-      font-family: 'Motion Material Symbols Rounded';
-      src: url('${materialSymbolsUrl}') format('woff2');
-      font-weight: 100 700;
-      font-style: normal;
-    }
-    @property --motion-symbol-fill {
-      syntax: '<number>';
-      inherits: true;
-      initial-value: 0;
-    }
-  `;
-  document.head.append(style);
-}
-
-// Name of the event MotionButton/MotionSplitButton listen for to re-resolve
-// the inherited `--motion-level` default at runtime.
-export const MOTION_LEVEL_CHANGE_EVENT = 'motion-level-change';
-
-// Set the site-wide default motion level by writing the inherited
-// `--motion-level` custom property (declarative equivalent: a CSS rule such as
-// `:root { --motion-level: high }`). Individual controls that set their own
-// `motion-level` attribute keep their value. Dispatches an event so already
-// rendered controls re-resolve immediately.
-export function setDefaultMotionLevel(level, target = document.documentElement) {
-  if (level) target.style.setProperty('--motion-level', level);
-  else target.style.removeProperty('--motion-level');
-  document.dispatchEvent(new CustomEvent(MOTION_LEVEL_CHANGE_EVENT));
-}
+export { MOTION_LEVEL_CHANGE_EVENT, setDefaultMotionLevel, stepSpring };
 
 const motionSpecs = {
   none: {
@@ -140,6 +99,9 @@ const styles = `
     min-inline-size: 48px;
     block-size: max(48px, var(--motion-button-height, 48px));
   }
+
+  /* The menu's own surface is behind this copy of the button. */
+  :host([data-morph-copy]) .surface { visibility: hidden; }
 
   :host([data-choice-start]) button { --choice-start: var(--choice-cap); }
   :host([data-choice-end]) button { --choice-end: var(--choice-cap); }
@@ -241,8 +203,8 @@ const styles = `
     --glass-clear: hsl(from var(--motion-bg) h s l / 0);
     --flow: var(--motion-light-flow, 0);
     --bend: var(--motion-light-bend, 0);
-    --glass-pool-x: calc(86% - 32% * var(--flow) + 7% * var(--bend));
-    --glass-pool-y: calc(78% + 6% * var(--flow) - 12% * var(--bend));
+    --glass-pool-x: calc(86% + 7% * var(--light-a, 0) - 32% * var(--flow) + 7% * var(--bend));
+    --glass-pool-y: calc(78% + 9% * var(--light-b, 0) + 6% * var(--flow) - 12% * var(--bend));
     /* A dark ink needs a lightly lit reading area; a light ink needs depth.
        Feather it into the pools instead of putting a plate behind the text. */
     --glass-under-ink: oklch(from var(--motion-fg) clamp(0, (.63 - l) * 12, 1) 0 0 / calc(.085 + .20 * l * l));
@@ -252,9 +214,9 @@ const styles = `
       radial-gradient(ellipse calc(32% + 9% * var(--flow)) calc(65% - 12% * var(--bend)) at var(--glass-pool-x) var(--glass-pool-y),
         var(--glass-light) 6%, var(--glass-clear) 100%),
       radial-gradient(ellipse calc(48% - 12% * var(--bend)) calc(60% + 24% * var(--flow))
-        at calc(34% + 45% * var(--flow) + 7% * var(--bend)) calc(23% + 13% * var(--flow) - 13% * var(--bend)),
+        at calc(34% + 9% * var(--light-c, 0) + 45% * var(--flow) + 7% * var(--bend)) calc(23% + 6% * var(--light-d, 0) + 13% * var(--flow) - 13% * var(--bend)),
         var(--glass-soft-light) 8%, var(--glass-clear) 100%),
-      radial-gradient(ellipse 73% 94% at calc(39% - 14% * var(--flow)) calc(75% - 9% * var(--bend)),
+      radial-gradient(ellipse 73% 94% at calc(39% + 8% * var(--light-b, 0) - 14% * var(--flow)) calc(75% - 9% * var(--bend)),
         var(--glass-depth) 5%, var(--glass-clear) 100%);
   }
   button[data-still][data-contact] .surface::before { opacity: calc(.78 * var(--optics, 1) * var(--glass-level)); }
@@ -435,6 +397,7 @@ export class MotionButton extends HTMLElement {
     'icon', 'label', 'aria-label', 'selected', 'toggle', 'disabled', 'vertical',
     'haptics-enabled', 'motion-level', 'width', 'height', 'font-size',
     'icon-size', 'content-padding', 'content-gap', 'data-choice', 'data-choice-tabstop', 'glass',
+    'aria-haspopup', 'aria-expanded',
   ];
 
   #button;
@@ -612,6 +575,10 @@ export class MotionButton extends HTMLElement {
     this.#label.hidden = !label;
     this.#button.disabled = this.disabled;
     this.#button.setAttribute('aria-label', this.getAttribute('aria-label') || label || icon);
+    for (const name of ['aria-haspopup', 'aria-expanded']) {
+      const value = this.getAttribute(name);
+      if (value === null) this.#button.removeAttribute(name); else this.#button.setAttribute(name, value);
+    }
     const choice = this.getAttribute('data-choice');
     this.toggleAttribute('data-choice-custom', Boolean(choice && this.querySelector(
       ':scope > [slot="label"]:not([data-motion-label]), :scope > [slot="icon"]:not([data-motion-icon])',
@@ -854,9 +821,40 @@ export class MotionButton extends HTMLElement {
   }
 
   #glassKey = null;
+  #lit = false;
+
+  // Every button catches the light its own way, seeded from what it says and where it sits. It is
+  // chosen once, so a label that counts and a button that moves keep theirs.
+  #seedLight() {
+    if (this.#lit || !this.#button.clientWidth) return;
+    this.#lit = true;
+    const { left, top } = this.getBoundingClientRect();
+    const place = Math.round((left + scrollX) / 8) * 31 + Math.round((top + scrollY) / 8);
+    seededSpread(glassSeed(this.label || this.icon || this.getAttribute('aria-label'), place), 4)
+      .forEach((amount, i) => this.#button.style.setProperty(`--light-${'abcd'[i]}`, amount.toFixed(3)));
+  }
+
+  /** The same button for that menu's first frames, with the states and colours it has here. */
+  motionMorphCopy() {
+    const copy = this.cloneNode(true);
+    for (const name of ['motionSpec', 'defaultState', 'defaultPressedState', 'selectedState', 'selectedPressedState']) copy[name] = this[name];
+    const style = getComputedStyle(this);
+    for (const name of ['height', 'font-size', 'icon-size', 'padding', 'content-gap', 'min-width', 'background', 'color', 'selected-background', 'selected-color', 'outline-color']) {
+      const value = style.getPropertyValue(`--motion-button-${name}`);
+      if (value) copy.style.setProperty(`--motion-button-${name}`, value);
+    }
+    copy.setAttribute('width', `${this.#button.offsetWidth}px`);
+    return copy;
+  }
+
+  /** The painted face, for a menu that grows out of this button. */
+  motionMorphSource() {
+    return { element: this.#button, fill: getComputedStyle(this.#button.querySelector('.surface')).backgroundColor };
+  }
 
   // One intensity from size and emphasis, unless the `glass` attribute names one.
   #renderGlass() {
+    this.#seedLight();
     const authored = this.getAttribute('glass');
     const background = (this.selected ? this.#resolveSelected() : this.#resolveDefault()).backgroundColor;
     const height = this.#button.clientHeight;
@@ -1200,48 +1198,6 @@ function mergeState(base, state = {}) {
     outlineWidth: state.outlineWidth ?? base.outlineWidth,
     outlineColor: state.outlineColor ?? base.outlineColor,
   };
-}
-
-export function stepSpring(value, velocity, target, elapsed, spec) {
-  if (spec.type === 'snap') return { value: target, velocity: 0, finished: true };
-  // The first RAF timestamp can precede the event that started the spring.
-  if (elapsed <= 0) return { value, velocity, finished: value === target && velocity === 0 };
-  const omega = Math.sqrt(Math.max(0.01, spec.stiffness));
-  const damping = Math.max(0.01, spec.dampingRatio);
-  const displacement = value - target;
-  let nextDisplacement;
-  let nextVelocity;
-
-  if (damping < 1) {
-    const decay = damping * omega;
-    const frequency = omega * Math.sqrt(1 - damping * damping);
-    const a = displacement;
-    const b = (velocity + decay * displacement) / frequency;
-    const envelope = Math.exp(-decay * elapsed);
-    const cosine = Math.cos(frequency * elapsed);
-    const sine = Math.sin(frequency * elapsed);
-    const wave = a * cosine + b * sine;
-    nextDisplacement = envelope * wave;
-    nextVelocity = envelope * (-decay * wave - a * frequency * sine + b * frequency * cosine);
-  } else if (damping === 1) {
-    const b = velocity + omega * displacement;
-    const envelope = Math.exp(-omega * elapsed);
-    nextDisplacement = envelope * (displacement + b * elapsed);
-    nextVelocity = envelope * (velocity - omega * b * elapsed);
-  } else {
-    const root = Math.sqrt(damping * damping - 1);
-    const slow = -omega * (damping - root);
-    const fast = -omega * (damping + root);
-    const slowAmount = (velocity - fast * displacement) / (slow - fast);
-    const fastAmount = displacement - slowAmount;
-    nextDisplacement = slowAmount * Math.exp(slow * elapsed) + fastAmount * Math.exp(fast * elapsed);
-    nextVelocity = slow * slowAmount * Math.exp(slow * elapsed) + fast * fastAmount * Math.exp(fast * elapsed);
-  }
-
-  const finished = Math.abs(nextDisplacement) < 0.01 && Math.abs(nextVelocity) < 0.01;
-  return finished
-    ? { value: target, velocity: 0, finished: true }
-    : { value: target + nextDisplacement, velocity: nextVelocity, finished: false };
 }
 
 /** Connected peer choices share available row width. Split actions remain independent controls. */
