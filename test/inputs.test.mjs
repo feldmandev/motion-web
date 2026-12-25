@@ -139,3 +139,15 @@ test('a fixed bar is centred, and five tabs fit a small phone', async () => {
     assert.equal(spare, 0, `fits at ${width}`);
   }
 });
+
+test('Simple docks the bar to the edges, with a name under every icon', async () => {
+  const page = await open(`<motion-navigation-bar fixed id="n" value="map" style="--motion-visual-style: simple"><motion-nav-item value="home" label="Home" icon="home"></motion-nav-item><motion-nav-item value="map" label="Map" icon="map"></motion-nav-item></motion-navigation-bar>`);
+  await page.waitForTimeout(500);
+  const [bar, page_, names, below] = await page.evaluate(() => {
+    const root = n.shadowRoot, box = root.querySelector('.bar').getBoundingClientRect(), items = [...root.querySelectorAll('.row > .item')];
+    return [[box.left, box.right, box.bottom], [innerWidth, innerHeight], items.map(item => item.querySelector('.text').getBoundingClientRect().width > 10), items.every(item => { const middle = part => { const box = item.querySelector(part).getBoundingClientRect(); return box.top + box.height / 2; }; return middle('.text') - middle('.symbol') > 20; })];
+  });
+  assert.deepEqual(bar, [0, ...page_]);
+  assert.deepEqual(names, [true, true]);
+  assert.ok(below);
+});

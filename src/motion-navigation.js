@@ -75,7 +75,9 @@ class NavigationBase extends MotionElement {
   sync() {
     if (!this.entries) return;
     this.surface.classList.toggle('plain', visualStyle(this) !== 'expressive');
-    this.surface.classList.toggle('docked', visualStyle(this) === 'simple' && !this.hasAttribute('floating'));
+    const docked = visualStyle(this) === 'simple' && !this.hasAttribute('floating');
+    this.surface.classList.toggle('docked', docked);
+    this.toggleAttribute('data-docked', docked);
     this.surface.setAttribute('aria-label', this.getAttribute('aria-label') || 'Main');
     this.row.select(this.entries.findIndex(entry => entry.value === this.#value));
   }
@@ -137,10 +139,22 @@ const barStyles = `
     .bar.short .row, .bar.short .over { gap: 0; }
     .bar.short [data-selected] .in { padding-inline: 11px; }
   }
-  /* Simple style docks the bar to the edge. */
-  .bar.docked { border-radius: 0; box-shadow: none; inline-size: 100%; }
-  .bar.docked .item { flex: 1 0 0; }
-  :host([fixed]:has(.docked)) { padding: 0; }
+  /* Simple style docks the bar to the edge, with every name under its icon. */
+  .bar.docked { border-radius: 0; box-shadow: none; inline-size: 100%; --item-height: 56px; --item-px: 32; --item-gap: 0px; --item-font: 11.5px; }
+  .bar.docked .viewport { padding: 6px 4px; }
+  .bar.docked :is(.row, .over) { gap: 0; }
+  .bar.docked .item { flex: 1 1 0; min-inline-size: 0; border-radius: 16px; }
+  .bar.docked .touch { inset: 2px calc(50% - 28px) auto; block-size: 32px; }
+  .bar.docked .in { flex-direction: column; gap: 3px; padding: 0; inline-size: 100%; min-inline-size: 0; }
+  .bar.docked .symbol { inline-size: 56px; block-size: 32px; margin: 0; font-size: 22px; border-radius: 16px; }
+  .bar.docked [data-selected] .text { color: var(--motion-nav-color, var(--mat-sys-on-surface, #1d1b20)); }
+  .bar.docked .over .text { visibility: hidden; }
+  .bar.docked .badge { inset-block-start: 0; inset-inline: calc(50% + 4px) auto; }
+  @media (max-width: 379px) { .bar.docked { --item-font: 11px; } }
+  :host([data-docked]) { gap: 0; }
+  :host([data-docked][fixed]) { padding: 0; }
+  :host([data-docked][fixed]) .bar { padding-block-end: env(safe-area-inset-bottom); }
+  :host([data-docked][fixed]) .contrast { display: none; }
   slot[name=fab] { display: contents; pointer-events: auto; }
   .items { display: none; }
 `;
@@ -159,13 +173,14 @@ export class MotionNavigationBar extends NavigationBase {
       <nav class="bar motion-text" part="bar"><div class="viewport"><div class="row"></div></div><div class="tools"><slot name="toolbar"></slot></div></nav><slot name="fab"></slot><slot class="items"></slot>`, pillRowStyles + colours + barStyles);
     this.surface = this.$('.bar');
     this.start({ row: this.$('.row'), viewport: this.$('.viewport') });
+    this.row.target = item => this.hasAttribute('data-docked') ? item.querySelector('.symbol') ?? item : item;
   }
   connectedCallback() { super.connectedCallback(); this.#size.observe(this.$('.tools')); }
   disconnectedCallback() { super.disconnectedCallback(); this.#size.disconnect(); }
   shape(entry) { return { ...entry, iconOnly: this.getAttribute('labels') === 'none' && entry.icon }; }
   sync() {
-    this.surface.classList.toggle('short', !['always', 'none'].includes(this.getAttribute('labels')) && this.entries?.some(entry => entry.icon));
     super.sync();
+    this.surface.classList.toggle('short', !this.hasAttribute('data-docked') && !['always', 'none'].includes(this.getAttribute('labels')) && this.entries?.some(entry => entry.icon));
     this.#fit();
   }
   #fit() {
