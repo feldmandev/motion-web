@@ -199,6 +199,7 @@ export class MenuSurface {
         this.#hideSource();
       }
     }
+    this.#popup.style.pointerEvents = '';
     this.#listen();
     this.place();
     if (level === 'none') { this.#progress.snap(1); return; }
@@ -229,6 +230,8 @@ export class MenuSurface {
   async close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    // On its way out it no longer stands between a finger and what is under it.
+    this.#popup.style.pointerEvents = 'none';
     const run = ++this.#run;
     this.#abort?.abort();
     const level = motionLevel(this.#host);

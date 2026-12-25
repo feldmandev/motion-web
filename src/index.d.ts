@@ -11,3 +11,4 @@ export {
   MotionCard, MotionShape, MotionDropdown, MotionMenu, MotionMenuItem,
   type MotionDropdownOption, type MotionMenuAnimation, type MotionMenuSelectDetail,
 } from './motion-surfaces.js';
+export * from './motion-inputs.js';

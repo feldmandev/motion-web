@@ -156,6 +156,56 @@ Listen for `click` on an item, or `select` on the menu (`event.detail.item`, `ev
 
 Both share `--motion-menu-background`, `--motion-menu-max-height`, `--motion-menu-min-width` and `--motion-menu-max-width`. Corners stay concentric: a 20px shell, 6px around, 14px rows.
 
+## Picker
+
+`motion-picker` keeps two to five choices in view. The pill slides to the choice, stretching on its way, and can be dragged along the row. A finger makes it swell, and labels and icons change weight and fill. It is the first choice for a small set of values; use a dropdown for more.
+
+```html
+<motion-picker name="mode" value="bus" aria-label="Way to travel">
+  <option value="walk" data-icon="directions_walk">Walk</option>
+  <option value="bus" data-icon="directions_bus">Bus</option>
+</motion-picker>
+```
+
+Or set `options` to strings or `{value, label, icon, disabled}`. Given a width, the options share it equally. `density="compact"` is 48px tall instead of 64px. Colours: `--motion-picker-background`, `--motion-picker-color`, `--motion-picker-pill`, `--motion-picker-pill-color`.
+
+## Navigation
+
+`motion-navigation-bar` is the same row as a floating bar of destinations; `motion-navigation-rail` stands at the side of a wider window.
+
+```html
+<motion-navigation-bar fixed value="home">
+  <motion-nav-item value="home" label="Home" icon="home" href="/"></motion-nav-item>
+  <motion-nav-item value="chat" label="Messages" icon="chat" badge="3" href="/chat"></motion-nav-item>
+  <motion-button slot="fab" icon="add" aria-label="New" width="64" height="64"></motion-button>
+</motion-navigation-bar>
+```
+
+A click reaches the `motion-nav-item`, so a router's link handler works, and `preventDefault()` stops a link. Listen for `change`, and `reselect` when the current destination is pressed again. `labels` is `selected`, `always` or `none`. `fixed` floats the bar over the page, which blurs away behind it. With the `toolbar` attribute the bar turns into whatever is in `slot="toolbar"`, for a selection. The rail takes `expanded`, `align` and the slots `header` and `end`.
+
+## Text field
+
+`motion-text-field` follows the current Material 3 Expressive field: filled and round, with its label inside and no line under it. A press lights it where the finger landed, it rounds into a pill, and the light follows the caret.
+
+```html
+<motion-text-field name="email" label="Email" icon="mail" type="email" clearable required></motion-text-field>
+<motion-text-field label="Password" secret supporting="At least 8 characters"></motion-text-field>
+<motion-text-field label="Note" multiline max-rows="6" maxlength="200"></motion-text-field>
+```
+
+`error` recolours the field, shakes it once and replaces `supporting`. `done` shows a check. `prefix`, `suffix`, `placeholder`, `variant="outlined"`, `density="compact"`, `slot="trailing"` and the native input attributes work as expected. It takes part in its form, including validation, reset and Enter.
+
+Two extras are for a field that is the point of its page, such as a search or a name:
+
+- `typing="rise"`, `"pop"`, `"drop"` or `"swing"` moves each character as it is typed. Write your own with `field.typing = { spring: [.5, 420], move: (t, box) => ({ translate: `0 ${(1 - t) * box.height}px` }) }`.
+- `hints="Where to?|Try “beach”"` lets placeholders take turns while the field is empty.
+
+`motion-code-field` has a box for each digit of a short code and dispatches `complete` with the last one. Set `failed` or `done` with the answer. `--motion-field-corner`, `--motion-field-focused-corner`, `--motion-field-background` and `--motion-field-focused-background` restyle the text field; buttons inside it stay concentric with it.
+
+## Switch
+
+`<motion-switch checked name="alerts" aria-label="Alerts"></motion-switch>` turns its cross into a check as the thumb crosses. Tap or drag it. It dispatches `input` and `change`.
+
 ## Feldman Font
 
 Motion Web bundles Feldman Font, an OFL-licensed modified typeface based on Google Sans Flex and Fredoka. Characters supported by Google Sans Flex retain their original outlines and variable behavior. Characters missing from Google Sans Flex, including Hebrew, come from Fredoka.

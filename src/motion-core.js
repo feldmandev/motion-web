@@ -242,11 +242,20 @@ export const motionSprings = {
   press: { low: [1, 245], medium: [.63, 188], high: [.4, 215] },
   /** Something arriving. */
   arrive: { low: [1, 420], medium: [.74, 380], high: [.52, 320] },
+  /** A field's corners, label and ring. */
+  field: { low: [1, 700], medium: [.78, 520], high: [.62, 420] },
+  /** A switch's thumb. */
+  thumb: { low: [.85, 800], medium: [.67, 600], high: [.55, 500] },
+  /** Room opening and closing, with nothing to bounce against. */
+  room: { low: [1, 900], medium: [1, 700], high: [1, 520] },
 };
 export const levelSpring = (kind, level) => {
   const [dampingRatio, stiffness] = (motionSprings[kind] ?? motionSprings.shape)[level] ?? [1, 900];
   return { dampingRatio, stiffness };
 };
+
+/** How far a face grows under a finger, as a share of its height. */
+export const pressGrowth = { none: 0, low: .023, medium: .038, high: .052 };
 
 const levelSheets = new Map();
 /** The springs as `--name-ms` and `--name-ease`, and the font's roundness, shared by every component. */
@@ -259,7 +268,7 @@ function levelSheet(level, round) {
       return `--${kind}-ms:${curve.duration}ms;--${kind}-ease:${curve.easing};`;
     });
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(`:host{${rules.join('')}--motion-font-round:${round};--tone-ms:${{ none: 0, low: 90, medium: 140, high: 180 }[level]}ms;}`);
+    sheet.replaceSync(`:host{${rules.join('')}--motion-font-round:${round};--tone-ms:${{ none: 0, low: 90, medium: 140, high: 180 }[level]}ms;--press-grow:${pressGrowth[level]};--lively:${Number(motionIsLively(level))};}`);
     levelSheets.set(key, sheet);
   }
   return levelSheets.get(key);
@@ -328,7 +337,7 @@ export const baseStyles = `
     display: inline-grid; place-items: center; flex: none; overflow: hidden;
     inline-size: var(--symbol-size, 24px); block-size: var(--symbol-size, 24px);
     font: normal calc(var(--symbol-size, 24px) * .92)/1 'Motion Material Symbols Rounded';
-    letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr;
+    letter-spacing: normal; text-transform: none; white-space: nowrap;
     font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; user-select: none;
     font-variation-settings: 'FILL' var(--symbol-fill, 0), 'wght' var(--symbol-weight, 400), 'GRAD' var(--symbol-grad, 0), 'opsz' 24;
     transition: font-variation-settings var(--shape-ms, 300ms) var(--shape-ease, ease);
