@@ -1,0 +1,20 @@
+:host { display: block; width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+.hero { padding: 48px 0 24px; motion-text { display: block; font-size: clamp(36px, 6vw, 64px); line-height: 1.05; font-weight: 720; } p { margin: 16px 0 0; color: var(--mat-sys-on-surface-variant); } }
+.grid { columns: 2 440px; column-gap: 16px; }
+article { break-inside: avoid; display: grid; gap: 16px; margin-bottom: 16px; padding: 16px; border-radius: 36px; background: var(--mat-sys-surface-container-low); min-inline-size: 0; }
+.clip { overflow: clip; }
+h2 { margin: 4px 4px 0; font-size: 20px; line-height: 28px; font-weight: 650; }
+h3 { margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+/* 36 less the 16 around it: the same middle for both corners. */
+.card { box-sizing: border-box; display: grid; gap: 4px; inline-size: 100%; margin: 0; padding: 20px; border: 0; border-radius: 20px; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); font: 600 16px/22px 'Motion Feldman Font'; text-align: start; small { font-weight: 450; } }
+button.card { cursor: pointer; }
+.chip { border: 0; min-block-size: 40px; padding: 0 16px; border-radius: 20px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: 600 14px/20px 'Motion Feldman Font'; cursor: pointer; }
+.tonal { --motion-button-background: var(--mat-sys-secondary-container); --motion-button-color: var(--mat-sys-on-secondary-container); }
+.numbers { font-size: 32px; font-weight: 680; gap: 28px; }
+.floats { display: flex; justify-content: space-between; align-items: end; block-size: 300px; }
+.stack { position: relative; motion-morph { position: absolute; inset: 0 0 auto; } }
+.stage { position: relative; block-size: 300px; overflow: clip; border-radius: 20px; background: var(--mat-sys-surface-container-high); > div { box-sizing: border-box; padding: 12px; block-size: 100%; display: grid; align-content: start; gap: 2px; } > [hidden] { display: none; } .card { border-radius: 8px; } .page { gap: 12px; background: var(--mat-sys-surface-container-highest); justify-items: start; } }
+.pager { display: flex; gap: 8px; overflow: auto hidden; scroll-snap-type: x mandatory; padding-inline: 18%; scrollbar-width: none; .card { flex: 0 0 100%; block-size: 110px; scroll-snap-align: center; } }
+.refresh { block-size: 90px; overflow: hidden; border-radius: 20px; }
+#stretch { inline-size: 140px; justify-self: center; text-align: center; cursor: grab; }

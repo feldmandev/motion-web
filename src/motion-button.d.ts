@@ -45,6 +45,8 @@ export interface MotionButtonState {
 
 export class MotionButtonGroup extends HTMLElement {
   selection: 'single' | 'multiple';
+  /** Pressing the chosen one again chooses none. */
+  clearable: boolean;
 }
 
 export class MotionButton extends HTMLElement {

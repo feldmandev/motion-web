@@ -1,0 +1,107 @@
+<section class="hero">
+  <motion-text kind="arrive">Every component, live</motion-text>
+  <p>The same ones as in Motion for Android, except the map. Press, drag and hold them.</p>
+</section>
+
+<div class="grid">
+  <article>
+    <h2>Colour</h2>
+    <motion-color-picker aria-label="Colour" (change)="recolor({ seed: $any($event.target).value })"></motion-color-picker>
+    <motion-palette-picker aria-label="Palette" (change)="recolor({ palette: $any($event.target).value })"></motion-palette-picker>
+  </article>
+
+  <article>
+    <h2>Pickers</h2>
+    <motion-picker value="day" aria-label="Range"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></motion-picker>
+    <motion-button-group clearable aria-label="Ways to go"><motion-button label="Bus" icon="directions_bus" selected></motion-button><motion-button label="Train" icon="train"></motion-button><motion-button label="Walk" icon="directions_walk"></motion-button></motion-button-group>
+    <motion-date-time-picker></motion-date-time-picker>
+  </article>
+
+  <article>
+    <h2>Text fields</h2>
+    <motion-text-field label="From" icon="trip_origin" clearable></motion-text-field>
+    <motion-text-field label="To" icon="location_on" variant="outlined" counter maxlength="30"></motion-text-field>
+    <motion-code-field length="6" aria-label="Code"></motion-code-field>
+  </article>
+
+  <article>
+    <h2>Sections</h2>
+    <motion-section headline="Alerts" reorderable>
+      <motion-item icon="notifications" label="Arrivals" description="Two stops before" kind="switch" checked></motion-item>
+      <motion-item icon="favorite" label="Favourites first" kind="switch"></motion-item>
+      <motion-item icon="drag_indicator" label="Hold to move" interactive></motion-item>
+      <motion-dropdown label="Language" value="en"><option value="en">English</option><option value="he">עברית</option></motion-dropdown>
+    </motion-section>
+  </article>
+
+  <article>
+    <h2>Dialogs and sheets</h2>
+    <div class="row">
+      <motion-button font-size="16" label="Dialog" height="48" (click)="ask($event)"></motion-button>
+      <motion-button font-size="16" id="sheet-button" label="Sheet" height="48"></motion-button>
+      <motion-button font-size="16" id="popup-button" label="Popup" height="48"></motion-button>
+      <motion-button font-size="16" id="menu-button" icon="more_vert" aria-label="More" width="48" height="48"></motion-button>
+    </div>
+    <motion-sheet for="sheet-button"><h2>Next buses</h2><motion-section><motion-item label="08:41" description="On time"></motion-item><motion-item label="08:56" description="Two minutes late"></motion-item></motion-section></motion-sheet>
+    <motion-popup for="popup-button"><b>Anything</b><p>in a menu's surface.</p></motion-popup>
+    <motion-menu trigger="menu-button"><motion-menu-item icon="share" label="Share"></motion-menu-item><motion-menu-item icon="edit" label="Rename"></motion-menu-item><hr><motion-menu-item icon="delete" label="Delete" destructive></motion-menu-item></motion-menu>
+    <motion-button font-size="16" id="panel-button" class="tonal" label="Inline panel" height="48"></motion-button>
+    <motion-inline-panel for="panel-button"><p>It unfolds in the page and moves what is under it.</p></motion-inline-panel>
+    <div class="stack"><button id="morph-card" class="card">Line 950<small>This card becomes a panel</small></button><motion-morph for="morph-card" #morph><h3>Line 950</h3><p>Leaves at 08:41 from platform four, and every fifteen minutes after that.</p><motion-button font-size="16" label="Close" height="48" (click)="$any(morph).close()"></motion-button></motion-morph></div>
+  </article>
+
+  <article>
+    <h2>Floating actions</h2>
+    <div class="floats">
+      <motion-liquid-actions><motion-menu-item icon="edit" label="Note"></motion-menu-item><motion-menu-item icon="photo_camera" label="Photo"></motion-menu-item><motion-menu-item icon="mic" label="Recording"></motion-menu-item></motion-liquid-actions>
+      <motion-fab><motion-menu-item icon="edit" label="Note"></motion-menu-item><motion-menu-item icon="photo_camera" label="Photo"></motion-menu-item><motion-menu-item icon="mic" label="Recording"></motion-menu-item></motion-fab>
+    </div>
+    <div class="row">
+      <motion-toolbar><motion-button font-size="16" icon="format_bold" aria-label="Bold" width="48" height="48"></motion-button><motion-button font-size="16" icon="format_italic" aria-label="Italic" width="48" height="48"></motion-button><motion-button slot="fab" icon="add" aria-label="Add" width="56" height="56"></motion-button></motion-toolbar>
+      <motion-floating-action icon="payments" label="Pay 8.00" [attr.progress]="working || null" (click)="pay()"></motion-floating-action>
+    </div>
+  </article>
+
+  <article>
+    <h2>Pages</h2>
+    <div id="stage" class="stage">
+      <div class="list"><button class="card" (click)="go('expand', $any($event.currentTarget))">Line 7</button><button class="card" (click)="go('expand', $any($event.currentTarget))">Line 950</button><button class="card" (click)="go('expand', $any($event.currentTarget))">Line 14</button></div>
+      <div class="page" hidden><div class="card hero-card">Line 950</div><p>Next bus in four minutes.</p><motion-button font-size="16" label="Back" height="48" (click)="go(last)"></motion-button></div>
+    </div>
+    <div class="row chips">@for (kind of transitions; track kind) { <button class="chip" (click)="go(kind)">{{ kind }}</button> }</div>
+  </article>
+
+  <article>
+    <h2>Text and numbers</h2>
+    <div class="row numbers"><motion-text>{{ minutes }} min</motion-text><motion-text kind="flap">{{ clock() }}</motion-text></div>
+    <motion-button font-size="16" label="Next" height="48" (click)="next()"></motion-button>
+  </article>
+
+  <article>
+    <h2>Loading and progress</h2>
+    <div class="row"><motion-loading></motion-loading><motion-loading contained></motion-loading><motion-progress circular></motion-progress><motion-progress circular value=".6"></motion-progress></div>
+    <motion-progress value=".55"></motion-progress>
+    <motion-refresh class="refresh" (refresh)="refresh($event)"><div class="card">Pull this down by touch</div></motion-refresh>
+  </article>
+
+  <article class="clip">
+    <h2>Shapes</h2>
+    <div class="row"><motion-hero-shape shapes="welcome"></motion-hero-shape><motion-shape-fill progress=".6"></motion-shape-fill></div>
+    <div class="row">@for (shape of shapes; track shape) { <motion-shape [attr.shape]="shape"></motion-shape> }</div>
+  </article>
+
+  <article>
+    <h2>Effects</h2>
+    <div class="row chips"><button class="chip" (click)="burst($event)">Burst</button><button class="chip" (click)="splash($event)">Splash</button><button class="chip" (click)="shake($event)">Shake</button><button class="chip" (click)="radiate($event)">Radiate</button><button class="chip" (click)="$any(landing).land()">Land</button></div>
+    <motion-landing #landing><div class="card">Paid<small>Line 950, until 11:40</small></div></motion-landing>
+    <motion-sheen tilt><div id="lean" class="card" data-motion-wave>Lean on me</div></motion-sheen>
+    <div id="stretch" class="card" data-motion-wave>Pull me</div>
+    <div id="pager" class="pager"><div class="card">One</div><div class="card">Two</div><div class="card">Three</div><div class="card">Four</div></div>
+  </article>
+
+  <article>
+    <h2>Piles and swipes</h2>
+    <motion-card-pile #pile (click)="$any(pile).expanded = !$any(pile).expanded"><div class="card">Ticket to Jerusalem</div><div class="card">Ticket to Haifa</div><div class="card">Ticket to Eilat</div></motion-card-pile>
+    <motion-section><motion-swipe-row start-icon="archive" end-icon="delete"><motion-item label="Swipe me" description="To either side"></motion-item></motion-swipe-row><motion-swipe-row start-icon="archive" end-icon="delete"><motion-item label="And me"></motion-item></motion-swipe-row></motion-section>
+  </article>
+</div>

@@ -25,6 +25,9 @@ const styles = `
   .trigger:active .symbol { --symbol-weight: 300; }
   .trigger:disabled { opacity: .38; cursor: default; }
   .trigger:focus-visible { outline: 3px solid var(--mat-sys-primary, #65558f); outline-offset: 2px; }
+  /* A row of a motion-section: its corners and tone. */
+  :host([position]) .trigger { --outer: var(--motion-section-outer, 20px); --inner: var(--motion-section-inner, 4px); --fill: var(--motion-item-background, var(--mat-sys-surface-container-high, #ece6f0)); min-block-size: var(--motion-item-height, 72px); border-radius: var(--inner); }
+  :host([position=start]) .trigger { border-radius: var(--outer) var(--outer) var(--inner) var(--inner); } :host([position=end]) .trigger { border-radius: var(--inner) var(--inner) var(--outer) var(--outer); } :host([position=alone]) .trigger { border-radius: var(--outer); }
   .field { flex: 1; min-inline-size: 0; display: grid; }
   .label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--mat-sys-on-surface-variant, #49454f); }
   :host([variant=tonal]) :is(.label, .about, .trigger .symbol) { color: inherit; }

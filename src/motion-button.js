@@ -975,9 +975,11 @@ export class MotionButton extends HTMLElement {
   }
 
   #resolveDefault() {
+    // Choices not taken are quiet, so the chosen one stands out.
+    const choice = this.parentElement?.localName === 'motion-button-group';
     return mergeState({
-      backgroundColor: 'var(--motion-button-background, var(--mat-sys-primary, #65558f))',
-      contentColor: 'var(--motion-button-color, var(--mat-sys-on-primary, #fff))',
+      backgroundColor: `var(--motion-button-background, ${choice ? 'var(--mat-sys-secondary-container, #e8def8)' : 'var(--mat-sys-primary, #65558f)'})`,
+      contentColor: `var(--motion-button-color, ${choice ? 'var(--mat-sys-on-secondary-container, #1d192b)' : 'var(--mat-sys-on-primary, #fff)'})`,
       cornerRadius: 50,
       fontAxes: fontAxes.default(),
       symbolAxes: symbolAxes.default(),
@@ -1057,7 +1059,7 @@ export class MotionButton extends HTMLElement {
     this.#beganCheckedChoice = this.selected && Boolean(choice);
     // A required radio cannot deselect itself. Only potential state changes
     // get a partial selection or deselection treatment before native activation.
-    this.#choiceIntent = !choice ? null : !this.selected ? 1 : choice === 'multiple' ? 0 : null;
+    this.#choiceIntent = !choice ? null : !this.selected ? 1 : choice === 'multiple' || this.hasAttribute('data-choice-clearable') ? 0 : null;
     this.#contactTime = performance.now();
     this.#button.setAttribute('data-contact', '');
     this.#syncTargetState();
@@ -1202,7 +1204,7 @@ function mergeState(base, state = {}) {
 
 /** Connected peer choices share available row width. Split actions remain independent controls. */
 export class MotionButtonGroup extends HTMLElement {
-  static observedAttributes = ['selection'];
+  static observedAttributes = ['selection', 'clearable'];
   #slot;
   #peers = [];
   #geometry = new ResizeObserver(() => this.#markLineEnds());
@@ -1243,6 +1245,9 @@ export class MotionButtonGroup extends HTMLElement {
 
   get selection() { return this.getAttribute('selection') === 'multiple' ? 'multiple' : 'single'; }
   set selection(value) { this.setAttribute('selection', value); }
+  /** Pressing the chosen one again chooses none. */
+  get clearable() { return this.hasAttribute('clearable'); }
+  set clearable(value) { this.toggleAttribute('clearable', Boolean(value)); }
 
   connectedCallback() {
     this.#geometry.observe(this.shadowRoot.querySelector('.row'));
@@ -1274,6 +1279,7 @@ export class MotionButtonGroup extends HTMLElement {
     for (const peer of peers) {
       if (single && peer.selected && peer !== selected) peer.selected = false;
       if (peer.getAttribute('data-choice') !== this.selection) peer.setAttribute('data-choice', this.selection);
+      peer.toggleAttribute('data-choice-clearable', single && this.clearable);
       peer.toggleAttribute('data-choice-tabstop', single && peer === tabstop);
     }
     this.#markLineEnds();
@@ -1282,7 +1288,7 @@ export class MotionButtonGroup extends HTMLElement {
   #forget(peer) {
     this.#geometry.unobserve(peer.shadowRoot.querySelector('.choice-sizer'));
     if (peer.parentElement instanceof MotionButtonGroup && peer.parentElement !== this) return;
-    for (const key of ['data-choice', 'data-choice-tabstop', 'data-choice-start', 'data-choice-end']) {
+    for (const key of ['data-choice', 'data-choice-clearable', 'data-choice-tabstop', 'data-choice-start', 'data-choice-end']) {
       peer.removeAttribute(key);
     }
     peer.style.removeProperty('--motion-peer-grow');
@@ -1296,10 +1302,11 @@ export class MotionButtonGroup extends HTMLElement {
     });
   }
 
-  #choose(peer) {
-    if (this.selection === 'single' && peer.selected) return;
-    peer.selected = this.selection === 'single' || !peer.selected;
-    this.#sync(peer);
+  #choose(peer, clear = true) {
+    const single = this.selection === 'single';
+    if (single && peer.selected && !(clear && this.clearable)) return;
+    peer.selected = !peer.selected;
+    this.#sync(peer.selected ? peer : undefined);
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
@@ -1321,7 +1328,7 @@ export class MotionButtonGroup extends HTMLElement {
     event.preventDefault();
     const peer = peers[(next + peers.length) % peers.length];
     peer.focus();
-    if (this.selection === 'single') this.#choose(peer);
+    if (this.selection === 'single') this.#choose(peer, false);
   }
 }
 

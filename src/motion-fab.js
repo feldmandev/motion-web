@@ -162,11 +162,11 @@ export class MotionFab extends MotionElement {
     const fill = `color-mix(in oklab, var(--one), var(--two) ${(toggled * 100).toFixed(1)}%)`;
     const glassy = color => `color-mix(in srgb, ${color} 86%, transparent)`;
     Object.assign(body.style, {
-      width: `${wide}px`, height: `${tall}px`, [left ? 'left' : 'right']: '-6px', bottom: '-6px', clipPath: `path('${path}')`,
+      width: `${wide}px`, height: `${tall}px`, [left ? 'right' : 'left']: 'auto', [left ? 'left' : 'right']: '-6px', bottom: '-6px', clipPath: `path('${path}')`,
       background: `linear-gradient(${glassy('var(--one)')} ${(seam - spread).toFixed(1)}px, ${glassy(fill)} ${(seam + spread).toFixed(1)}px)`,
     });
     this.$('.probe').style.backgroundColor = fill;
-    const place = (button, box, lobe) => Object.assign(button.style, { width: `${box.width}px`, height: `${box.height}px`, borderRadius: `${lobe.radius}px`, [left ? 'left' : 'right']: `${lobe.inset}px`, bottom: `${lobe.rise - lobe.height / 2 - low}px` });
+    const place = (button, box, lobe) => Object.assign(button.style, { width: `${box.width}px`, height: `${box.height}px`, borderRadius: `${lobe.radius}px`, [left ? 'right' : 'left']: 'auto', [left ? 'left' : 'right']: `${lobe.inset}px`, bottom: `${lobe.rise - lobe.height / 2 - low}px` });
     place(toggle, boxes[0], lobes[0]);
     toggle.style.setProperty('--shown', lobes[0].face); toggle.style.setProperty('--on', toggled); toggle.style.setProperty('--glass-fill', 'transparent');
     const mark = this.#shrink.value * 45, icon = lerp(28, 20, this.#shrink.value) * (scale < 1 ? .86 : 1);

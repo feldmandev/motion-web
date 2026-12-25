@@ -348,7 +348,7 @@ export function visibleFill(element) {
 
 /** A soft tap where the device has one. Silent settings are the browser's to respect. */
 export const haptic = (host, pattern = 8) => {
-  if (host.getAttribute('haptics-enabled') !== 'false') globalThis.navigator?.vibrate?.(pattern);
+  if (host.getAttribute('haptics-enabled') !== 'false' && globalThis.navigator?.userActivation?.hasBeenActive !== false) globalThis.navigator?.vibrate?.(pattern);
 };
 
 export const isRtl = element => getComputedStyle(element).direction === 'rtl';

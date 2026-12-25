@@ -46,6 +46,8 @@ Use `motion-button-group` for peer choices such as view modes or filters. A pres
 
 The group handles activation and dispatches a bubbling `change` event. Read the selected children’s `value` attributes. Single-choice rows use radio semantics and direction-aware arrow keys. Set `selection="multiple"` for independent filters. Group size tokens include `--motion-group-height`, `--motion-group-padding`, `--motion-group-font-size` and `--motion-group-icon-size`.
 
+`clearable` on the group lets a press on the chosen one choose none.
+
 ## Split button
 
 `motion-split-button` composes two Motion buttons with compact Material 3 split-button geometry. It uses low motion by default and keeps the reference control's 40px height, 14px label, and 20px icons.
@@ -287,6 +289,67 @@ motionTheme.set({ mode: 'dark', palette: 'expressive', level: 'high' });
 ## Wheels
 
 `<motion-wheel-picker min="0" max="23" loops>` is a wheel to spin, or takes `options`. `<motion-date-time-picker value="2026-12-27T08:40">` holds a day and a time in one band. Both work in a form.
+
+## Pages and navigation
+
+`<motion-nav-flow>` holds an app's pages, the way back and its navigation: a floating bar in a narrow window, a rail in a wide one, and a menu for the tabs that don't fit. A `list` page stays beside its `detail` when there is room.
+
+```html
+<motion-nav-flow history>
+  <motion-dest name="routes" label="Routes" icon="route" pane="list">
+    <motion-scaffold headline="Routes" large refreshable>
+      <motion-section>
+        <motion-item label="Line 950" icon="directions_bus" interactive data-go="line"></motion-item>
+      </motion-section>
+    </motion-scaffold>
+  </motion-dest>
+  <motion-dest name="line" parent="routes" pane="detail" transition="expand">
+    <motion-scaffold headline="Line 950"><motion-back-button slot="leading" data-back></motion-back-button>…</motion-scaffold>
+  </motion-dest>
+  <motion-dest name="map" label="Map" icon="map">…</motion-dest>
+</motion-nav-flow>
+```
+
+`flow.go('line', { from: card })` and `flow.back()` do the same from code. `pane` is `full`, `list`, `detail`, `extra` or `sheet`, and `history` ties the flow to the address.
+
+With a router of your own, move between pages with `motionNavigate`:
+
+```js
+await motionNavigate(() => router.render('/line/950'), { transition: 'expand', from: card });
+```
+
+`transition` is `plain`, `rise`, `zoom`, `fade-through`, `shared`, `reveal`, `focus`, `dive`, `expand`, `unfold` or `finish`. These use the browser's view transitions; where it has none, the page just changes.
+
+- `<motion-scaffold>`: a page with a headline, a floating bar (`slot="bottom"`), a `fab`, and room left for both. `large` starts with a big title, `refreshable` adds pull to refresh, `hide-on-scroll` puts the bar away.
+- `<motion-adaptive-navigation>`: the bar and rail on their own.
+- `<motion-bottom-bar>` and `<motion-bottom-bar-spacer>`: the floating shelf on its own.
+
+## Morphs and panels
+
+- `<motion-morph for="card">`: a card of the page becomes something else in the page and folds back.
+- `<motion-popup for="button">`: anything at all in a menu's surface.
+- `<motion-inline-panel for="button">`: unfolds in the page and moves what is under it.
+- `<motion-card-pile expanded>`: cards under each other that fan out.
+
+## Effects
+
+```js
+motionBurst(button);                 // shapes fly out: something was done
+motionSplash(card);                  // a ring of light, and a push through [data-motion-wave]
+motionShake(field);                  // that was wrong
+const stop = motionLean(ticket);     // leans toward the finger until stop()
+```
+
+There are also `motionArrive`, `motionPop`, `motionPressDip`, `motionStretch`, `motionTurn`, `motionWave`, `motionRadiate`, `motionPagerDepth` and `motionStaged`. As elements:
+
+- `<motion-arrive>`: its children come in one after another, and so does anything added later.
+- `<motion-landing play>`: a shape pops up and opens into what is inside, for something finished.
+- `<motion-sheen>`: a band of light crosses a card.
+- `<motion-text kind="roll|flap|arrive">`: text that moves when it changes. `fit` keeps it on one line.
+- `<motion-swap kind="fade|blur">`: moves whenever its content is replaced.
+- `<motion-icon name="home" fill="1">`: a symbol whose name, fill, weight and grade animate.
+
+All of them follow the motion level, and none move when it is `none` or the system asks for less motion.
 
 ## Feldman Font
 

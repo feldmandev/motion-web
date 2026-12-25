@@ -2,6 +2,7 @@ import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { setDefaultMotionLevel } from '../../../src/motion-button.js';
 import { CodeBlockComponent, CodeTab } from './code-block.component';
+import { GalleryComponent } from './gallery.component';
 
 type MotionLevel = 'none' | 'low' | 'medium' | 'high';
 
@@ -11,6 +12,7 @@ type MotionLevel = 'none' | 'low' | 'medium' | 'high';
   imports: [
     MatToolbarModule,
     CodeBlockComponent,
+    GalleryComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './app.component.html',
@@ -18,7 +20,7 @@ type MotionLevel = 'none' | 'low' | 'medium' | 'high';
 })
 export class AppComponent {
   readonly darkTheme = signal(true);
-  readonly page = signal<'demo' | 'about'>('demo');
+  readonly page = signal<'components' | 'demo' | 'about'>('components');
   readonly motionLevel = signal<MotionLevel>('medium');
   readonly selected = signal(false);
   readonly buttonSelected = signal(false);

@@ -1,11 +1,12 @@
 <header class="site-header">
   <mat-toolbar>
-    <a class="brand" href="https://github.com/ofercraft/motion-web" aria-label="Motion Library on GitHub">
+    <a class="brand" href="https://github.com/feldmandev/motion-web" aria-label="Motion Library on GitHub">
       <img class="brand-mark" src="motion-m.webp" alt="" height="38">
       <span>Motion Library</span>
     </a>
     <nav class="site-nav" aria-label="Pages">
-      <button type="button" [class.active]="page() === 'demo'" (click)="page.set('demo')">Demo</button>
+      <button type="button" [class.active]="page() === 'components'" (click)="page.set('components')">Components</button>
+      <button type="button" [class.active]="page() === 'demo'" (click)="page.set('demo')">Buttons</button>
       <button type="button" [class.active]="page() === 'about'" (click)="page.set('about')">About</button>
     </nav>
     <span class="toolbar-spacer"></span>
@@ -21,7 +22,9 @@
   </mat-toolbar>
 </header>
 
-@if (page() === 'about') {
+@if (page() === 'components') {
+  <motion-gallery [dark]="darkTheme()"></motion-gallery>
+} @else if (page() === 'about') {
   <main class="about">
     <section aria-labelledby="about-title">
       <h1 id="about-title">About Motion Library</h1>
@@ -67,7 +70,7 @@
         Feldman Font is not affiliated with or endorsed by Google LLC or the Fredoka Project Authors.
         It is licensed under the SIL Open Font License 1.1; the full license and copyright notices are
         included in
-        <a href="https://github.com/ofercraft/motion-web/blob/main/src/fonts/OFL.txt">OFL.txt</a>.
+        <a href="https://github.com/feldmandev/motion-web/blob/main/src/fonts/OFL.txt">OFL.txt</a>.
       </p>
 
       <h2>Icons</h2>
@@ -79,8 +82,8 @@
 
       <h2>Source</h2>
       <p>
-        Web components: <a href="https://github.com/ofercraft/motion-web">github.com/ofercraft/motion-web</a>
-        — MIT licensed. Install with <code>npm install github:ofercraft/motion-web</code>.
+        Web components: <a href="https://github.com/feldmandev/motion-web">github.com/feldmandev/motion-web</a>
+        — MIT licensed. Install with <code>npm install github:feldmandev/motion-web</code>.
       </p>
     </section>
   </main>
@@ -291,6 +294,6 @@
 }
 
 <footer>
-  <span>Motion Library 0.6.4</span>
-  <a href="https://github.com/ofercraft/motion-web">GitHub</a>
+  <span>Motion Library 0.12.0</span>
+  <a href="https://github.com/feldmandev/motion-web">GitHub</a>
 </footer>

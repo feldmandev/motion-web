@@ -265,6 +265,7 @@ footer a { color: var(--mat-sys-primary); }
 
 @media (max-width: 480px) {
   mat-toolbar { padding-inline: 14px; }
-  .site-nav { gap: 14px; margin-inline-start: 16px; }
+  .brand span { display: none; }
+  .site-nav { gap: 16px; margin-inline-start: 16px; }
   .hero h1 { letter-spacing: -1.8px; }
 }
