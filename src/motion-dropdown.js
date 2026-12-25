@@ -82,7 +82,8 @@ export class MotionDropdown extends MotionElement {
     this.#trigger.addEventListener('click', () => this.#surface.isOpen ? this.close() : this.open());
     root.addEventListener('keydown', event => this.#key(event));
     root.addEventListener('focusout', event => {
-      if (!event.relatedTarget && !document.hasFocus()) return;
+      // Between two rows no element has the focus for a moment, which is not leaving.
+      if (root.contains(event.relatedTarget) || !event.relatedTarget && !document.hasFocus()) return;
       queueMicrotask(() => { if (this.isConnected && !root.activeElement) this.close(false); });
     });
     this.#list.addEventListener('click', event => {

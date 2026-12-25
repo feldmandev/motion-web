@@ -161,6 +161,8 @@ export class MenuSurface {
   source = null; mode = 'transform'; align = 'auto'; point = null;
   /** Never narrower than the source, as for a field. */
   coverWidth = false;
+  /** A list of choices scrolls past this height; actions use the room there is. */
+  maxHeight = MENU.maxHeight;
   isOpen = false;
   /** Called when a tap or scroll elsewhere should close the menu, and once it has gone. */
   onDismiss = () => {}; onClosed = () => {};
@@ -345,10 +347,10 @@ export class MenuSurface {
     const room = area.right - area.left;
     style.cssText = 'transition:none';
     const own = getComputedStyle(this.#host);
-    const limit = parseFloat(own.getPropertyValue('--motion-menu-max-height')) || MENU.maxHeight;
+    const limit = parseFloat(own.getPropertyValue('--motion-menu-max-height')) || this.maxHeight;
     const least = Math.min(room, Math.max(parseFloat(own.getPropertyValue('--motion-menu-min-width')) || MENU.minWidth, this.coverWidth ? anchor.width : 0));
     const most = Math.min(room, parseFloat(own.getPropertyValue('--motion-menu-max-width')) || Math.max(MENU.maxWidth, least));
-    style.width = 'max-content'; style.minWidth = `${least}px`; style.maxWidth = `${most}px`; style.maxHeight = `${limit}px`;
+    style.width = 'max-content'; style.minWidth = `${least}px`; style.maxWidth = `${most}px`; style.maxHeight = limit === Infinity ? 'none' : `${limit}px`;
     const width = Math.min(Math.ceil(this.#panel.getBoundingClientRect().width), room);
     style.width = `${width}px`;
     const wanted = this.#panel.offsetHeight;

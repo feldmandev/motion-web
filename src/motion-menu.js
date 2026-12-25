@@ -54,6 +54,7 @@ export class MotionMenu extends MotionElement {
       ${menuSurfaceMarkup('<div class="panel"><div class="pages"></div></div>')}`, styles);
     this.#pages = this.$('.pages');
     this.#surface = new MenuSurface(this, this.shadowRoot);
+    this.#surface.maxHeight = Infinity;
     this.#surface.onDismiss = () => this.close(false);
     this.#surface.onClosed = () => { if (!this.#surface.isOpen) { this.#folder = null; this.#pages.replaceChildren(); this.#page = null; this.emit('closed'); } };
     this.#keys = new MenuKeys(() => this.#rows(), row => row.focus());
