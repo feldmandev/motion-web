@@ -206,6 +206,50 @@ Two extras are for a field that is the point of its page, such as a search or a 
 
 `<motion-switch checked name="alerts" aria-label="Alerts"></motion-switch>` turns its cross into a check as the thumb crosses. Tap or drag it. It dispatches `input` and `change`.
 
+## Dialogs and sheets
+
+Both grow out of whatever asked for them and fold back into it. `for` names that element; `show()` opens one on its own.
+
+```html
+<motion-button id="delete" label="Delete"></motion-button>
+<motion-dialog for="delete" icon="delete" headline="Delete this route?" text="It goes away on every device."
+  confirm-text="Delete" dismiss-text="Cancel" destructive></motion-dialog>
+
+<motion-card id="stop">…</motion-card>
+<motion-sheet for="stop"><h2>Next buses</h2>…</motion-sheet>
+```
+
+```js
+if (await MotionDialog.ask({ headline: 'Leave?', confirmText: 'Leave', dismissText: 'Stay', from: button }) === 'confirm') leave();
+```
+
+A dialog dispatches `confirm`, `dismiss` or `neutral`; `preventDefault()` keeps it open. A sheet can be dragged away, and stands at the side of a window 760px or wider unless it is `centered`. Both dispatch `open`, `close` and `closed`, and take `persistent`. The buttons in a dialog's corners are concentric with it.
+
+## Tooltip and snackbar
+
+`<motion-tooltip text="Refresh">` goes around an element or names one with `for`. `showMotionSnackbar('Deleted', { action: 'Undo' })` resolves to `'action'`, `'dismiss'` or `'timeout'`; several wait for each other, and a floating navigation bar stays clear.
+
+## Loading and progress
+
+- `<motion-loading>`: one shape that keeps becoming the next. `contained` gives it a surface.
+- `<motion-progress value=".4">`: a wavy line, or a ring with `circular`. Leave out `value` while the share is unknown.
+- `<motion-loading-rows count="4">`: holds a list's place.
+- `<motion-refresh>`: pull down to refresh. The shape grows into the gap with the finger.
+
+```js
+refresh.addEventListener('refresh', event => event.detail.waitUntil(load()));
+```
+
+## Shapes
+
+All of Material's shapes are here by name (`MOTION_SHAPES`), and any one can become any other: `shapeClip('cookie9')` is a CSS `clip-path` and `shapePath(morphShape('circle', 'heart', .5))` an SVG path.
+
+- `<motion-shape shape="cookie6" morph-shape="cookie12" morphed>`: a shape behind an icon.
+- `<motion-hero-shape shapes="welcome">`: one big shape for the top of a first page. It pops in and keeps changing.
+- `<motion-shape-fill progress=".6">`: fills like water.
+- `<motion-shape-tile icon="home" selected>`: a square that hops into a cookie.
+- `<motion-shapes kind="bounce">` or `"drift"`: shapes moving behind a page.
+
 ## Feldman Font
 
 Motion Web bundles Feldman Font, an OFL-licensed modified typeface based on Google Sans Flex and Fredoka. Characters supported by Google Sans Flex retain their original outlines and variable behavior. Characters missing from Google Sans Flex, including Hebrew, come from Fredoka.

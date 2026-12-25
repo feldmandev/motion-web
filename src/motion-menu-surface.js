@@ -23,7 +23,7 @@ export const menuSurfaceStyles = `
     position: absolute; left: 0; top: 0; overflow: hidden;
     --menu-tone: color-mix(in srgb, var(--mat-sys-surface-container-low, #f7f2fa) 92%, var(--mat-sys-surface-tint, var(--mat-sys-primary, #65558f)));
     --menu-fill: var(--motion-menu-background, var(--menu-tone));
-    background: var(--menu-fill); border-radius: ${MENU.radius}px;
+    background: var(--menu-fill); border-radius: var(--menu-radius, ${MENU.radius}px);
     box-shadow: 0 8px 24px rgb(0 0 0 / calc(.19 * var(--lift, 1))), 0 2px 6px rgb(0 0 0 / calc(.12 * var(--lift, 1)));
   }
   @supports (backdrop-filter: blur(1px)) {
@@ -135,7 +135,7 @@ export function copyLook(source) {
 }
 
 /** Where a source is, what it is filled with and how it is rounded. */
-function look(source) {
+export function look(source) {
   const own = source.motionMorphSource?.();
   const element = own?.element ?? source;
   const style = getComputedStyle(element);
@@ -163,6 +163,8 @@ export class MenuSurface {
   coverWidth = false;
   /** A list of choices scrolls past this height; actions use the room there is. */
   maxHeight = MENU.maxHeight;
+  /** The panel's corner and its distance from the source. */
+  radius = MENU.radius; gap = MENU.gap;
   isOpen = false;
   /** Called when a tap or scroll elsewhere should close the menu, and once it has gone. */
   onDismiss = () => {}; onClosed = () => {};
@@ -200,6 +202,7 @@ export class MenuSurface {
       }
     }
     this.#popup.style.pointerEvents = '';
+    this.#shape.style.setProperty('--menu-radius', `${this.radius}px`);
     this.#listen();
     this.place();
     if (level === 'none') { this.#progress.snap(1); return; }
@@ -343,7 +346,7 @@ export class MenuSurface {
       right: (view?.offsetLeft ?? 0) + (view?.width ?? innerWidth) - MENU.edge, bottom: (view?.offsetTop ?? 0) + (view?.height ?? innerHeight) - MENU.edge,
     };
     const covers = this.mode === 'transform' && !this.point;
-    const gap = covers ? 0 : MENU.gap;
+    const gap = covers ? 0 : this.gap;
     const spaceBelow = area.bottom - (covers ? anchor.top : anchor.bottom + gap);
     const spaceAbove = (covers ? anchor.bottom : anchor.top - gap) - area.top;
     const style = this.#panel.style;
@@ -430,7 +433,7 @@ export class MenuSurface {
     const grown = smooth(p);
     const limit = Math.min(box.width, box.height) / 2;
     const round = this.#look.radii.every(r => r >= Math.min(source.width, source.height) / 2 - .5);
-    shape.borderRadius = this.#look.radii.map(r => `${clamp(lerp(round ? limit : r, MENU.radius, grown), 0, limit)}px`).join(' ');
+    shape.borderRadius = this.#look.radii.map(r => `${clamp(lerp(round ? limit : r, this.radius, grown), 0, limit)}px`).join(' ');
     shape.background = `color-mix(in oklab, ${this.#look.fill}, var(--menu-fill) ${grown * 100}%)`;
     shape.backdropFilter = 'none';
     shape.setProperty('--lift', String(grown));
@@ -481,9 +484,9 @@ export class MenuSurface {
     const left = wide ? menu.left : clamp(middle - width / 2, menu.left, menu.left + menu.width - width);
     const joined = connection(p);
     const away = smooth((p - .84) / .16);
-    const gap = wide ? MENU.gap * away : lerp(MENU.gap / 3 * (1 - joined), MENU.gap, away);
+    const gap = wide ? this.gap * away : lerp(this.gap / 3 * (1 - joined), this.gap, away);
     const body = { left, top: source.top + source.height + gap + spring - over, width, height };
-    const radius = bodyRadius(p, width, height, MENU.radius, wide);
+    const radius = bodyRadius(p, width, height, this.radius, wide);
     const sourceRadius = Math.min(...(above ? this.#look.radii.slice(0, 2) : this.#look.radii.slice(2)));
 
     const reach = 40;

@@ -7,7 +7,6 @@ export class MotionCard extends HTMLElement {
   density: MotionDensity;
   visualStyle: MotionVisualStyle;
 }
-export class MotionShape extends HTMLElement { morphed: boolean; }
 export interface MotionDropdownOption {
   value: string; label: string; disabled?: boolean;
   /** A Material Symbols name. */
@@ -71,7 +70,6 @@ export class MotionMenu extends HTMLElement {
 declare global {
   interface HTMLElementTagNameMap {
     'motion-card': MotionCard;
-    'motion-shape': MotionShape;
     'motion-dropdown': MotionDropdown;
     'motion-menu': MotionMenu;
     'motion-menu-item': MotionMenuItem;

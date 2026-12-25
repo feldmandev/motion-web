@@ -1,6 +1,6 @@
 {
   "name": "motion-web",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Framework-independent Material 3 Expressive components with Motion animations.",
   "type": "module",
   "sideEffects": true,
@@ -27,7 +27,7 @@
       "import": "./src/motion-card.js"
     },
     "./motion-shape": {
-      "types": "./src/motion-surfaces.d.ts",
+      "types": "./src/motion-shape.d.ts",
       "import": "./src/motion-shape.js"
     },
     "./motion-dropdown": {
@@ -61,6 +61,10 @@
     "./motion-core": {
       "types": "./src/motion-core.d.ts",
       "import": "./src/motion-core.js"
+    },
+    "./motion-*": {
+      "types": "./src/motion-*.d.ts",
+      "import": "./src/motion-*.js"
     },
     "./assets/*": "./src/assets/motion/*"
   },

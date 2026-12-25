@@ -213,6 +213,37 @@ export class MotionTimeline {
   dispose() { this.#disposed = true; cancelAnimationFrame(this.#frame); this.#frame = 0; }
 }
 
+/** A picture that keeps moving, drawn once a frame while it can be seen. `draw(seconds, now)`. */
+export class MotionLoop {
+  #host; #draw; #frame = 0; #last = 0; #wanted = false; #seen = true; #observer;
+  constructor(host, draw) { this.#host = host; this.#draw = draw; }
+  get running() { return this.#wanted; }
+  start() {
+    if (this.#wanted) return;
+    this.#wanted = true;
+    this.#observer ??= new IntersectionObserver(([entry]) => { this.#seen = entry.isIntersecting; this.#wake(); });
+    this.#observer.observe(this.#host);
+    this.#wake();
+  }
+  stop() { this.#wanted = false; this.#observer?.disconnect(); cancelAnimationFrame(this.#frame); this.#frame = 0; }
+  #wake() {
+    if (this.#frame || !this.#wanted || !this.#seen) return;
+    this.#last = performance.now();
+    const tick = now => {
+      this.#frame = 0;
+      this.#draw(clamp((now - this.#last) / 1000, 0, .05), now);
+      this.#last = now;
+      if (this.#wanted && this.#seen) this.#frame = requestAnimationFrame(tick);
+    };
+    this.#frame = requestAnimationFrame(tick);
+  }
+}
+
+/** Android's `MotionArrivalDefaults`: something popping up, and something settling into place. */
+export const popSpring = level => ({ low: [1, 400], medium: [.55, 520], high: [.4, 380] })[level] ?? [1, 900];
+export const settleSpring = level => ({ low: [1, 1500], medium: [.85, 500], high: [.7, 450] })[level] ?? [1, 900];
+export const asSpring = ([dampingRatio, stiffness]) => ({ dampingRatio, stiffness });
+
 const springCurves = new Map();
 /**
  * The same spring for CSS: `transition: scale var(--d) var(--e)`. Returns `{duration, easing}` with
@@ -327,7 +358,7 @@ export const isRtl = element => getComputedStyle(element).direction === 'rtl';
 /** The text and colours every component's shadow root starts from. */
 export const baseStyles = `
   :host { -webkit-tap-highlight-color: transparent; }
-  :host([hidden]) { display: none !important; }
+  :host([hidden]), [hidden] { display: none !important; }
   * { box-sizing: border-box; }
   .motion-text, button, input, textarea {
     font-family: var(--motion-font-family, 'Motion Feldman Font', system-ui, sans-serif);

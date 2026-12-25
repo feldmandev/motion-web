@@ -1,7 +1,11 @@
 export { MotionButton, MotionButtonGroup, setDefaultMotionLevel, MOTION_LEVEL_CHANGE_EVENT, MOTION_GLASS, motionGlassIntensity } from './motion-button.js';
 export { MotionSplitButton } from './motion-split-button.js';
 export { MotionCard } from './motion-card.js';
-export { MotionShape } from './motion-shape.js';
+export {
+  MotionShape, MotionHeroShape, MotionHeroShapes, MotionShapeFill, MotionShapeTile, MotionShapes, MOTION_SHAPES,
+  boxShape, morphShape, motionShape, shapeClip, shapePath, shapePoints,
+} from './motion-shape.js';
+export { MotionLoading, MotionLoadingRows, MotionProgress, MotionRefresh } from './motion-loading.js';
 export { MotionDropdown } from './motion-dropdown.js';
 export { MotionMenu, MotionMenuItem } from './motion-menu.js';
 export { MotionPicker } from './motion-picker.js';
@@ -9,3 +13,7 @@ export { MotionNavigationBar, MotionNavigationRail, MotionNavItem } from './moti
 export { MotionSwitch } from './motion-switch.js';
 export { MotionTextField, MotionTyping } from './motion-text-field.js';
 export { MotionCodeField } from './motion-code-field.js';
+export { MotionDialog } from './motion-dialog.js';
+export { MotionSheet } from './motion-sheet.js';
+export { MotionTooltip } from './motion-tooltip.js';
+export { MotionSnackbarHost, showMotionSnackbar } from './motion-snackbar.js';

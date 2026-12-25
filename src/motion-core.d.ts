@@ -26,8 +26,9 @@ export class MotionTimeline {
 export function motionLevel(host: Element): MotionLevel;
 /** Medium and High: shapes may grow, morph and bounce. */
 export function motionIsLively(level: MotionLevel): boolean;
-export const motionSprings: Record<'shape' | 'press' | 'arrive', Record<'low' | 'medium' | 'high', [dampingRatio: number, stiffness: number]>>;
-export function levelSpring(kind: 'shape' | 'press' | 'arrive', level: MotionLevel): MotionSpring;
+export type MotionSpringKind = 'shape' | 'press' | 'arrive' | 'field' | 'thumb' | 'room';
+export const motionSprings: Record<MotionSpringKind, Record<'low' | 'medium' | 'high', [dampingRatio: number, stiffness: number]>>;
+export function levelSpring(kind: MotionSpringKind, level: MotionLevel): MotionSpring;
 /** A spring as a CSS `linear()` easing and the time it needs. */
 export function springCurve(dampingRatio: number, stiffness: number): { duration: number; easing: string };
 export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (x: number) => number;
@@ -37,3 +38,10 @@ export function smooth(value: number): number;
 /** A stable number from what a surface says and where it is. */
 export function glassSeed(content: string, place?: number): number;
 export function seededSpread(seed: number, count: number): number[];
+/** Draws once a frame while `host` can be seen. */
+export class MotionLoop {
+  constructor(host: Element, draw: (seconds: number, now: number) => void);
+  readonly running: boolean;
+  start(): void;
+  stop(): void;
+}
