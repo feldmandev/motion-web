@@ -127,3 +127,15 @@ test('a code field completes once, and clears its failure on the next digit', as
   await page.keyboard.press('Backspace');
   assert.deepEqual(await page.evaluate(() => [c.failed, c.value]), [false, '123']);
 });
+
+test('a fixed bar is centred, and five tabs fit a small phone', async () => {
+  const tabs = [['Home', 'home'], ['Foundations', 'map'], ['Styles', 'palette'], ['Components', 'widgets'], ['Develop', 'code']];
+  const page = await open(`<motion-navigation-bar fixed id="n" value="Components">${tabs.map(([label, icon]) => `<motion-nav-item value="${label}" label="${label}" icon="${icon}"></motion-nav-item>`).join('')}</motion-navigation-bar>`);
+  for (const width of [360, 412]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.waitForTimeout(500);
+    const [left, right, spare] = await page.evaluate(() => { const view = n.shadowRoot.querySelector('.viewport'), box = view.getBoundingClientRect(); return [box.left, innerWidth - box.right, view.clientWidth - view.scrollWidth]; });
+    assert.ok(Math.abs(left - right) < 1, `centred at ${width}: ${left} and ${right}`);
+    assert.equal(spare, 0, `fits at ${width}`);
+  }
+});

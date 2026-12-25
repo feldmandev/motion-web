@@ -131,11 +131,17 @@ const barStyles = `
   .bar.short [data-selected] .text { grid-template-columns: 1fr; opacity: 1; }
   .bar.short [data-selected] .in { padding-inline: 16px; }
   .bar.short [data-selected] .symbol { margin-inline-end: var(--item-gap); }
+  /* Five tabs with a long name still fit the smallest phones. */
+  @media (max-width: 379px) {
+    :host([fixed]) { padding-inline: 8px; }
+    .bar.short .row, .bar.short .over { gap: 0; }
+    .bar.short [data-selected] .in { padding-inline: 11px; }
+  }
   /* Simple style docks the bar to the edge. */
   .bar.docked { border-radius: 0; box-shadow: none; inline-size: 100%; }
   .bar.docked .item { flex: 1 0 0; }
   :host([fixed]:has(.docked)) { padding: 0; }
-  slot[name=fab] { display: block; pointer-events: auto; }
+  slot[name=fab] { display: contents; pointer-events: auto; }
   .items { display: none; }
 `;
 
