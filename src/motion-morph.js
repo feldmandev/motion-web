@@ -64,12 +64,14 @@ export class MotionPopup extends MotionElement {
   static observedAttributes = ['open', 'for'];
   #surface; #for = null; #ready = false;
   #size = new ResizeObserver(() => { if (this.open) this.#surface.place(); });
+  // The focus may still be on what opened it.
+  #escape = event => { if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); this.open = false; } };
   #pressed = event => { event.preventDefault(); this.open = !this.open; };
   constructor() {
     super(menuSurfaceMarkup('<div class="panel"><div class="in"><slot></slot></div></div>'), `${menuSurfaceStyles} :host { display: contents; } .panel { padding: var(--motion-popup-padding, 16px); } .in { min-inline-size: var(--motion-popup-min-width, 208px); }`);
     this.#surface = new MenuSurface(this, this.shadowRoot);
     this.#surface.onDismiss = () => { this.open = false; };
-    this.#surface.onClosed = () => { if (!this.open) this.emit('closed'); };
+    this.#surface.onClosed = () => { if (this.open) return; if (this.#surface.source !== this.#for) this.#surface.source = null; this.emit('closed'); };
     this.#surface.maxHeight = Infinity;
     const popup = this.$('.popup');
     popup.setAttribute('role', 'dialog');
@@ -77,7 +79,7 @@ export class MotionPopup extends MotionElement {
     this.addEventListener('click', event => { if (event.target.closest?.('[data-close]')) this.open = false; });
   }
   connectedCallback() { super.connectedCallback(); this.#ready = true; this.#attach(); if (!this.#for) queueMicrotask(() => { this.#attach(); if (this.open) this.#go(true); }); else if (this.open) this.#go(true); }
-  disconnectedCallback() { super.disconnectedCallback(); this.#ready = false; this.#size.disconnect(); this.#for?.removeEventListener('click', this.#pressed); this.#for = null; this.#surface.dispose(); }
+  disconnectedCallback() { super.disconnectedCallback(); this.#ready = false; this.#size.disconnect(); document.removeEventListener('keydown', this.#escape); this.#for?.removeEventListener('click', this.#pressed); this.#for = null; this.#surface.dispose(); }
   attributeChangedCallback(name, before, after) { if (!this.#ready) return; if (name === 'for') this.#attach(); else if ((before === null) !== (after === null)) this.#go(after !== null); }
   showFrom(source) { this.#surface.source = source; this.open = true; }
   close() { this.open = false; }
@@ -94,13 +96,13 @@ export class MotionPopup extends MotionElement {
       if (!surface.source) return;
       surface.mode = ['transform', 'standard'].includes(mode) ? mode : 'morph'; surface.align = this.getAttribute('align') || 'auto';
       this.$('.popup').setAttribute('aria-label', this.getAttribute('aria-label') || surface.source.getAttribute('aria-label') || surface.source.textContent.trim());
-      surface.open(); this.#size.observe(this.$('.in')); this.emit('open');
+      surface.open(); this.#size.observe(this.$('.in')); this.emit('open'); document.addEventListener('keydown', this.#escape);
       this.querySelector('[autofocus]')?.focus({ preventScroll: true });
     } else {
       if (!surface.isOpen) return;
-      this.#size.disconnect(); this.emit('close');
+      this.#size.disconnect(); document.removeEventListener('keydown', this.#escape); this.emit('close');
       if (this.contains(document.activeElement)) surface.source?.focus?.({ preventScroll: true });
-      surface.close(); if (surface.source !== this.#for) surface.source = null;
+      surface.close();
     }
   }
 }

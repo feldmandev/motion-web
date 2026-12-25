@@ -88,6 +88,8 @@ export class MotionColorPicker extends MotionElement {
   static formAssociated = true;
   static observedAttributes = ['colors', 'value', 'dynamic', 'dynamic-icon', 'disabled', 'aria-label'];
   #colors = null; #value = null; #internals = this.attachInternals();
+  // In a popup the row has no size until it opens.
+  #room = new ResizeObserver(() => this.#reveal());
   constructor() {
     super('<div class="row" role="radiogroup"></div>', `
       :host { display: block; min-inline-size: 0; } :host([disabled]) { opacity: .45; pointer-events: none; }
@@ -103,7 +105,8 @@ export class MotionColorPicker extends MotionElement {
   set value(value) { this.#value = String(value ?? ''); this.#mark(); }
   get selectedIndex() { return this.colors.indexOf(this.value); }
   set selectedIndex(index) { this.value = this.colors[index] ?? ''; }
-  connectedCallback() { super.connectedCallback(); this.#fill(); }
+  connectedCallback() { super.connectedCallback(); this.#fill(); this.#room.observe(this.$('.row')); }
+  disconnectedCallback() { super.disconnectedCallback(); this.#room.disconnect(); }
   attributeChangedCallback(name) { if (!this.isConnected) return; if (name === 'value') this.#value = null; if (name === 'colors' || name.startsWith('dynamic')) this.#fill(); else this.#mark(); }
   formResetCallback() { this.#value = null; this.#mark(); }
   #fill() {
@@ -123,6 +126,13 @@ export class MotionColorPicker extends MotionElement {
     for (const swatch of swatches) { swatch.selected = swatch === chosen; swatch.shadowRoot.querySelector('button').tabIndex = swatch === (chosen ?? swatches[0]) ? 0 : -1; }
     this.$('.row').setAttribute('aria-label', this.getAttribute('aria-label') || 'Color');
     this.#internals.setFormValue(this.value || null);
+  }
+  /** The chosen colour is in sight when the row first shows. */
+  #reveal() {
+    const row = this.$('.row'), chosen = row.querySelector('motion-color-swatch[selected]');
+    if (!chosen || row.scrollWidth <= row.clientWidth) return;
+    const a = chosen.getBoundingClientRect(), b = row.getBoundingClientRect();
+    if (a.left < b.left || a.right > b.right) row.scrollBy({ left: a.left + a.width / 2 - b.left - b.width / 2, behavior: 'instant' });
   }
   #choose(swatch) {
     if (swatch.dataset.value === this.value) return;

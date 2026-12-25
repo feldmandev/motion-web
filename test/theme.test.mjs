@@ -4,6 +4,12 @@ import { drag, open, press } from './harness.mjs';
 
 const wait = (page, ms = 900) => page.waitForTimeout(ms);
 
+test('a row of colours starts at the chosen one', async () => {
+  const page = await open('<motion-color-picker id="c" style="width:200px" colors="red, green, blue, orange, purple, teal, black, gray" value="gray"></motion-color-picker>');
+  await page.waitForTimeout(300);
+  assert.ok(await page.evaluate(() => { const row = c.shadowRoot.querySelector('.row').getBoundingClientRect(), chosen = c.shadowRoot.querySelector('[selected]').getBoundingClientRect(); return chosen.right <= row.right + 1; }));
+});
+
 test('a seed colours the page in light and dark, and is there next time', async () => {
   const page = await open('<div id="box" style="background:var(--mat-sys-primary)">x</div>');
   const look = () => page.evaluate(() => getComputedStyle(box).backgroundColor);

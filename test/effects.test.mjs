@@ -79,6 +79,15 @@ test('a popup opens from its button, holds anything, and closes outside', async 
   assert.deepEqual(await page.evaluate(() => [o.open, b.getAttribute('aria-expanded')]), [false, 'false']);
 });
 
+test('a popup opened from an element folds back into it', async () => {
+  const page = await open('<motion-button id="b" label="Details" height="48"></motion-button><motion-popup id="o"><p>Words</p></motion-popup>', { script: `for (const type of ['open', 'close', 'closed']) o.addEventListener(type, () => log.push(type)); b.addEventListener('click', () => o.showFrom(b))` });
+  for (let i = 0; i < 2; i++) {
+    await press(page, page.locator('#b')); await wait(page);
+    await page.keyboard.press('Escape'); await wait(page);
+  }
+  assert.deepEqual(await page.evaluate(() => log), ['open', 'close', 'closed', 'open', 'close', 'closed']);
+});
+
 test('an inline panel takes its own height and gives it back', async () => {
   const page = await open('<motion-inline-panel id="i"><div style="height:100px"></div></motion-inline-panel><p id="below">Below</p>');
   const closed = await page.evaluate(() => i.offsetHeight);
