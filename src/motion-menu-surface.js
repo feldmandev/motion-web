@@ -280,8 +280,8 @@ export class MenuSurface {
   }
   /** The popup shows the source's surface now. An animation hides the real one without touching its styles or focus. */
   #hideSource() {
-    const element = this.source.motionMorphSource?.().element ?? this.source;
-    this.#hidden = element.animate({ opacity: [0, 0] }, { duration: 1, fill: 'forwards' });
+    const own = this.source.motionMorphSource?.();
+    this.#hidden = (own?.hides ?? own?.element ?? this.source).animate({ opacity: [0, 0] }, { duration: 1, fill: 'forwards' });
   }
   #makeCopy() {
     const copy = this.copySource(this.source);

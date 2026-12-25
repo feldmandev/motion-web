@@ -250,6 +250,44 @@ All of Material's shapes are here by name (`MOTION_SHAPES`), and any one can bec
 - `<motion-shape-tile icon="home" selected>`: a square that hops into a cookie.
 - `<motion-shapes kind="bounce">` or `"drift"`: shapes moving behind a page.
 
+## Sections
+
+`<motion-section headline="Alerts">` connects its rows and rounds the corners that show. `horizontal` and `columns="2"` lay them out as cards.
+
+```html
+<motion-section headline="Alerts" reorderable>
+  <motion-item icon="notifications" label="Arrivals" description="Two stops before" kind="switch" checked></motion-item>
+  <motion-item icon="info" label="About" href="/about"></motion-item>
+</motion-section>
+```
+
+`kind="choice"` makes rows of which one is chosen. With `reorderable` a row is picked up by holding it, or moved with Alt and the arrow keys, and the section dispatches `reorder` with `{from, to, item}`. `<motion-swipe-row start-icon="archive" end-icon="delete">` around a row dispatches `swipe` with `{side}`.
+
+## Floating actions
+
+- `<motion-fab>`: the main action. Put `<motion-menu-item>`s inside and it stretches into them; `animation="list"` unrolls a longer list and `direction="side"` opens beside it.
+- `<motion-liquid-actions>`: up to four round actions that pour out like drops.
+- `<motion-toolbar>`: a bar of icon buttons, with a `fab` that buds off its end and a `panel` it swells into while `open`.
+- `<motion-floating-action label="Pay" progress="working">`: a see-through button that becomes its own loading shape, then a check at `done`.
+- `<motion-back-button>` and `<motion-contrast edge="top">`, a page edge that fades and blurs behind them.
+
+All of them can be named by a dialog's, sheet's or menu's `for`.
+
+## Colour and theme
+
+`motionTheme` colours the whole page from one seed with Material's 2025 expressive colours, in light and dark, and remembers it.
+
+```js
+await motionTheme.start({ seed: '#6a4fa3' });
+motionTheme.set({ mode: 'dark', palette: 'expressive', level: 'high' });
+```
+
+`applyMotionScheme({ seed, target })` colours one element instead, and `motionSeedsFrom(image)` finds seeds in a picture. `<motion-color-picker>`, `<motion-palette-picker>` and `<motion-theme-type-picker>` are the controls for them. The colour engine is loaded only when it is used.
+
+## Wheels
+
+`<motion-wheel-picker min="0" max="23" loops>` is a wheel to spin, or takes `options`. `<motion-date-time-picker value="2026-12-27T08:40">` holds a day and a time in one band. Both work in a form.
+
 ## Feldman Font
 
 Motion Web bundles Feldman Font, an OFL-licensed modified typeface based on Google Sans Flex and Fredoka. Characters supported by Google Sans Flex retain their original outlines and variable behavior. Characters missing from Google Sans Flex, including Hebrew, come from Fredoka.
@@ -266,3 +304,5 @@ The Fredoka-derived glyphs were extended to respond to every Google Sans Flex ax
 Fredoka's original shapes are already fully rounded, so `ROND=100` preserves those outlines. Moving toward `ROND=0` progressively flattens the outside terminal edges while preserving the bowls, counters, and overall glyph dimensions. Intermediate values interpolate between the flat and original rounded terminals.
 
 Feldman Font is not affiliated with or endorsed by Google LLC or the Fredoka Project Authors. Its copyright notices and SIL Open Font License 1.1 are included in [`src/fonts/OFL.txt`](src/fonts/OFL.txt).
+
+The colour engine in `src/vendor` is Google's Material Color Utilities, under the Apache License 2.0.

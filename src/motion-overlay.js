@@ -33,8 +33,8 @@ export class MorphBox {
       copy.setAttribute('data-morph-copy', '');
       Object.assign(copy.style, { background: 'transparent', borderColor: 'transparent', boxShadow: 'none', margin: '0', position: 'static', inlineSize: '100%', blockSize: '100%', transform: 'none', opacity: '1' });
       this.#copy.replaceChildren(copy);
-      const element = source.motionMorphSource?.().element ?? source;
-      this.#hidden = element.animate({ opacity: [0, 0] }, { duration: 1, fill: 'forwards' });
+      const own = source.motionMorphSource?.();
+      this.#hidden = (own?.hides ?? own?.element ?? source).animate({ opacity: [0, 0] }, { duration: 1, fill: 'forwards' });
       this.#paint();
     }
     if (level === 'none') { this.#end(); return true; }
